@@ -1,6 +1,7 @@
 {
   "name": "delphi-svc",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "description": "Thin TypeScript sidecar wrapping @gensyn-ai/gensyn-delphi-sdk for the Gensyn agent harness.",
