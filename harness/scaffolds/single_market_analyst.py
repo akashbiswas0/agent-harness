@@ -2,7 +2,7 @@ import json
 from typing import Any
 
 from harness.scaffolds.base import (
-    DECISION_JSON_CONTRACT,
+    COMMON_ENDING,
     Prompt,
     Scaffold,
     register,
@@ -36,7 +36,7 @@ Rules:
 - Never exceed the stated budget or max trade size. Size positions sensibly within limits.
 - One action per step.
 
-{DECISION_JSON_CONTRACT}"""
+{COMMON_ENDING}"""
 
 
 @register("single_market_analyst")

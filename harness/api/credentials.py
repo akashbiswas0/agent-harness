@@ -18,9 +18,10 @@ spawn reads them by name, exactly as if they'd come from `.env`) and persist the
 git-ignored `data/credentials.json` (mode 0600). The sidecar still reads its own creds from
 its injected env — `/sidecar/start` carries only the network label + booleans, unchanged.
 
-Precedence: at startup `load_into_environ()` only fills names that aren't already set, so a
-real exported env / `uv run --env-file .env` always wins — existing setups behave as before
-and this store is a fallback / UI-set source, never a hijack.
+Precedence: a value saved in the dashboard is the one the dashboard uses, now and after a
+restart. `.env` and the shell supply only the names nobody has saved here. The other order
+(`.env` first) made the setup screen loop: a key saved there was replaced by the `.env` one
+at the next start, so a rejected key in `.env` brought the screen back every time.
 """
 
 # Every env-level setting the Credentials page manages: name -> (group, label, kind). The names
@@ -44,9 +45,8 @@ ENV_NAMES = tuple(SETTINGS)
 _SECRET_KINDS = ("secret", "wallet_key")
 _ADDRESS_RE = re.compile(r"0[xX][0-9a-fA-F]{40}\Z")
 
-# Names that were already in the real env (exported / `--env-file .env`) when the store loaded.
-# A dashboard save still takes effect immediately, but those sources win again on restart, so
-# the Credentials page flags them.
+# Names whose value comes from the real env (exported / `--env-file .env`) because nothing is
+# saved for them in the dashboard. The Credentials page marks them "from .env".
 _EXTERNAL: set[str] = set()
 
 # 64 hex chars, with an OPTIONAL 0x prefix — a raw private key is just 32 bytes; the prefix is
@@ -74,17 +74,13 @@ def read_store() -> dict[str, str]:
     return {k: str(v) for k, v in data.items() if k in ENV_NAMES and v is not None}
 
 
-def load_into_environ(*, override: bool = False) -> None:
-    """Populate os.environ from the persisted store. With override=False (default) only fills
-    names not already set, so an existing `.env`/exported env wins (backward compatible)."""
-    _EXTERNAL.update(n for n in ENV_NAMES if os.environ.get(n))
-    for name, val in read_store().items():
-        if not val:
-            continue
-        if override:
-            os.environ[name] = val
-        else:
-            os.environ.setdefault(name, val)
+def load_into_environ() -> None:
+    """Put the saved values into os.environ at startup. A saved value replaces one from `.env`
+    or the shell; names with nothing saved keep whatever the environment gave them."""
+    saved = {name: val for name, val in read_store().items() if val}
+    _EXTERNAL.clear()
+    _EXTERNAL.update(n for n in ENV_NAMES if os.environ.get(n) and n not in saved)
+    os.environ.update(saved)
 
 
 def write_store(values: dict[str, str]) -> None:
@@ -165,6 +161,7 @@ def save_settings(values: dict[str, Optional[str]]) -> None:
             staged[name] = validate_setting(name, value)
     os.environ.update(staged)
     write_store(staged)
+    _EXTERNAL.difference_update(staged)  # saved here now, so no longer "from .env"
 
 
 def save_credentials(

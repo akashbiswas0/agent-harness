@@ -1,8 +1,8 @@
 """User-defined archetypes: a system prompt and a default edge bar, saved as YAML.
 
 The runner still owns market rendering, the journal, trade permissions, web search,
-and the buy/sell/hold JSON contract. A saved archetype only supplies the personality
-text and the edge threshold the prompt tells the model to clear.
+the shared fact-checking rules and the buy/sell/hold JSON contract. A saved archetype
+only supplies the personality text and the edge threshold the prompt tells the model to clear.
 """
 
 from __future__ import annotations
@@ -16,8 +16,9 @@ from typing import Any
 import yaml
 
 from harness.scaffolds.base import (
-    DECISION_JSON_CONTRACT,
+    COMMON_ENDING,
     REGISTRY,
+    RENAMED,
     Prompt,
     Scaffold,
     register,
@@ -84,6 +85,10 @@ def validate_spec(spec: PromptSpec) -> PromptSpec:
         )
     if name in REGISTRY and not is_prompt_archetype(name):
         raise PromptArchetypeError(f"'{name}' is a built-in archetype and cannot be replaced")
+    if name in RENAMED:
+        raise PromptArchetypeError(
+            f"'{name}' is the old name of the built-in archetype '{RENAMED[name]}' and cannot be used"
+        )
     if len(summary) < 20 or len(summary) > 400:
         raise PromptArchetypeError("summary must be 20–400 characters")
     if len(system) < 40 or len(system) > 8000:
@@ -100,7 +105,7 @@ def register_prompt_archetype(spec: PromptSpec) -> type[Scaffold]:
     spec = validate_spec(spec)
     edge_default = spec.edge_threshold
     closing = spec.closing_line or _DEFAULT_CLOSING
-    system = f"{spec.system_prompt}\n\n{DECISION_JSON_CONTRACT}"
+    system = f"{spec.system_prompt}\n\n{COMMON_ENDING}"
 
     class _PromptArchetype(Scaffold):
         prompt_origin = True

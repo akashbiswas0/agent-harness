@@ -153,6 +153,7 @@ class LLMClient(Protocol):
         web_search: bool = False,
         web_search_max_results: int | None = None,
         web_search_max_total_results: int | None = None,
+        web_search_max_uses: int | None = None,
         cache_prefix: str = "",
     ) -> CompletionResult: ...
 

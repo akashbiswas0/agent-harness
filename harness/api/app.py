@@ -10,8 +10,9 @@ from fastapi.staticfiles import StaticFiles
 
 from harness.api import credentials
 from harness.api.deps import build_settings
-from harness.api.routers import control, guide, live, read
+from harness.api.routers import benchmark, control, guide, live, read
 from harness.api.settle_loop import SettleLoop
+from harness.benchmark.watch import BenchmarkLoop
 from harness.api.static import frontend_file
 from harness.store.repository import Repository
 
@@ -67,12 +68,15 @@ def create_app(
 
     # Create the trajectory schema once, before serving. 
     Repository.from_sqlite(settings.db_path).engine.dispose()
+    # No opening round survives a restart: one left unfinished is marked failed.
+    benchmark.fail_interrupted(settings.db_path)
 
     start_settle = _settle_loop_enabled(enable_settle_loop)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         loop: Optional[SettleLoop] = None
+        benchmark_loop: Optional[BenchmarkLoop] = None
         if start_settle:
             loop = SettleLoop(
                 db_path=settings.db_path,
@@ -80,11 +84,19 @@ def create_app(
             )
             app.state.settle_loop = loop
             loop.start()
+            # Watches running benchmarks: re-asks contestants when a price moves, and
+            # records results. Runs only while the dashboard is up.
+            benchmark_loop = BenchmarkLoop(
+                db_path=settings.db_path, sidecar_base_url=settings.sidecar_base_url
+            )
+            benchmark_loop.start()
         try:
             yield
         finally:
             if loop is not None:
                 loop.stop()
+            if benchmark_loop is not None:
+                benchmark_loop.stop()
             app.state.settle_loop = None
 
     app = FastAPI(
@@ -108,6 +120,7 @@ def create_app(
     app.include_router(live.router, prefix="/api")
     app.include_router(control.router, prefix="/api")
     app.include_router(guide.router, prefix="/api")
+    app.include_router(benchmark.router, prefix="/api")
 
     _mount_frontend(app, settings.dist_dir)
     return app

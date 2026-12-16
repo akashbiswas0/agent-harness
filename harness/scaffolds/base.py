@@ -233,7 +233,7 @@ def render_recent_trades_block(observation: dict[str, Any]) -> str:
     )
 
 
-def render_held_review_block(observation: dict[str, Any]) -> str:
+def render_held_review_block(observation: dict[str, Any], *, sell_advice: bool = True) -> str:
     """Ask the model to give a one-line verdict on EACH currently-held position.
 
     The scaffolds emit a single decision per step — so without this the agent's other
@@ -241,21 +241,37 @@ def render_held_review_block(observation: dict[str, Any]) -> str:
     markets and requiring a short keep/exit note per position surfaces the agent's view
     of the whole book. When exiting, the model should emit action=sell. Leads with the
     agent's recent trades; returns '' when it has neither trades nor holdings.
+
+    `sell_advice=False` leaves out the advice on when to sell and keeps only how to: for a
+    strategy whose own text says when to exit.
     """
     recent = render_recent_trades_block(observation)
     held = [m for m in (observation.get("markets") or []) if m.get("position")]
     if not held:
         return recent
     lines = [f"  - {m.get('question') or m['id']} ({m['id']})" for m in held]
+    verdict = (
+        "\n\nIn your \"reasoning\", give a one-line verdict on EACH held position above "
+        "(keep or exit, and why) before stating your single action. "
+    )
+    if sell_advice:
+        how = (
+            "Check the reasoning you "
+            "gave when you bought (shown under each market) against what you see now. If that "
+            "thesis no longer holds, or odds have moved against a held position (edge gone), "
+            "prefer action=\"sell\" with size_usdc covering the notional you want to exit (use a large size to exit fully). "
+        )
+    else:
+        how = (
+            "To exit, use action=\"sell\" with size_usdc covering the notional you want to "
+            "exit (use a large size to exit fully). "
+        )
     return recent + (
         "You currently hold these positions:\n"
         + "\n".join(lines)
-        + "\n\nIn your \"reasoning\", give a one-line verdict on EACH held position above "
-        "(keep or exit, and why) before stating your single action. Check the reasoning you "
-        "gave when you bought (shown under each market) against what you see now. If that "
-        "thesis no longer holds, or odds have moved against a held position (edge gone), "
-        "prefer action=\"sell\" with size_usdc covering the notional you want to exit (use a large size to exit fully). "
-        "Keep every note inside the reasoning string — still respond with ONLY the JSON "
+        + verdict
+        + how
+        + "Keep every note inside the reasoning string — still respond with ONLY the JSON "
         "object described above.\n\n"
     )
 
@@ -322,7 +338,8 @@ DECISION_JSON_CONTRACT = '''Respond with ONLY a single JSON object, no prose and
   "outcome_idx": <integer outcome index, required when action=buy or sell>,
   "size_usdc": <number; USDC to spend on buy, or approx USDC notional to exit on sell>,
   "evidence": [{"claim": "<fact you relied on>", "value": "<the number or fact>",
-                "source_url": "<where you read it>", "as_of": "<time the source reports>"}],
+                "source_url": "<where you read it>",
+                "as_of": "<the date the source itself gives, not when you read it>"}],
   "official_source_checked": <true if you read one of the market's data_sources, else false>
 }
 
@@ -330,6 +347,26 @@ Always include "estimates" for EACH outcome of the market you decide on, keyed b
 List up to 8 "evidence" items: the facts your estimate rests on, each with its source and
 time, so the call can be checked once the market settles. Include every price you used,
 including the market's reference_price and its as_of. Use [] if you relied on none.'''
+
+
+# Rules every strategy gets, built-in or saved. They are about reading sources correctly,
+# not about when to bet, so they favour no strategy over another. Each one comes from a
+# mistake a model made in a benchmark: last year's article read as this year's result, a
+# forecast read as a measurement, one stray report trusted over everything else.
+FACT_CHECK_RULES = """Checking your facts
+- Check the date of every source. The current time is given with the market data. A report
+  on an earlier event, an earlier period or last year's edition is not about this market,
+  and no source can report a result from after the current time.
+- A forecast, a preview or a schedule is not a result. Treat an outcome as decided only
+  when a source published after the event reports it.
+- When one source says something that the price and your other sources do not show, confirm
+  it with a second source or with the source that settles the market before you rely on
+  it. If you cannot confirm it, treat it as unconfirmed.
+- Do not give a probability of 0 or 1 unless the source that settles the market already
+  shows the result."""
+
+# What every strategy's system prompt ends with: the shared rules, then the reply format.
+COMMON_ENDING = f"{FACT_CHECK_RULES}\n\n{DECISION_JSON_CONTRACT}"
 
 
 def render_web_search_block(observation: dict[str, Any]) -> str:
@@ -391,6 +428,15 @@ class Scaffold(ABC):
 # Registry
 REGISTRY: dict[str, type[Scaffold]] = {}
 
+# Built-in strategies that were renamed: old name -> current name. A saved config, a run
+# or a benchmark that names the old one still works, as the current one.
+RENAMED: dict[str, str] = {"base": "active_trader"}
+
+
+def current_name(archetype: str) -> str:
+    """The strategy's name today, for a name that may have been stored before a rename."""
+    return RENAMED.get(archetype, archetype)
+
 
 def register(name: str) -> Callable[[type[Scaffold]], type[Scaffold]]:
     def deco(cls: type[Scaffold]) -> type[Scaffold]:
@@ -405,7 +451,7 @@ def get_scaffold(config: HarnessConfig) -> Scaffold:
     from harness.scaffolds.prompt_library import load_prompt_archetypes
 
     load_prompt_archetypes()
-    archetype = config.scaffold.archetype
+    archetype = current_name(config.scaffold.archetype)
     cls = REGISTRY.get(archetype)
     if cls is None:
         raise KeyError(

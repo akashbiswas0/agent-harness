@@ -72,6 +72,15 @@ def preflight(settings: Settings = Depends(get_settings)) -> PreflightResult:
         client.close()
     network = resolve_active_network(sidecar_network)
     outcome = check_credentials(network)
+    if outcome.status in ("invalid", "not_configured"):
+        # The setup form saves with one working network, so the gate opens on the same
+        # condition. A bad or missing key for the other network must not lock the dashboard.
+        other = "mainnet" if network == "testnet" else "testnet"
+        if check_credentials(other).status == "ok":
+            return PreflightResult(
+                ok=True, network=other, status="ok",
+                detail=f"{other} key accepted by the Delphi API. {network}: {outcome.detail}",
+            )
     return PreflightResult(
         ok=outcome.status == "ok", network=network, status=outcome.status, detail=outcome.detail
     )

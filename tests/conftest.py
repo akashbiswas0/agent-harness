@@ -22,6 +22,15 @@ def _isolate_credentials_store(tmp_path, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_model_price_network(monkeypatch):
+    # The benchmark cost estimate reads model prices from OpenRouter's public list. Tests
+    # get "no prices known" unless they pass or patch their own.
+    from harness.llm import openrouter_client
+
+    monkeypatch.setattr(openrouter_client, "list_openrouter_prices", lambda **kw: {})
+
+
+@pytest.fixture(autouse=True)
 def _no_reference_price_network(monkeypatch):
     # Runner tests must not call Yahoo/CoinGecko; a test that wants a price passes `get=`
     # or patches this itself.

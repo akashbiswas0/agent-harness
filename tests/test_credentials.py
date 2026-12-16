@@ -33,7 +33,7 @@ def test_save_round_trip(isolate, monkeypatch):
     # A fresh load with override repopulates os.environ from disk.
     for name in credentials.ENV_NAMES:
         monkeypatch.delenv(name, raising=False)
-    credentials.load_into_environ(override=True)
+    credentials.load_into_environ()
     assert os.environ["TESTNET_API_KEY"] == "tk"
 
 
@@ -84,15 +84,16 @@ def test_generate_testnet_wallet_format_unique_and_no_persist(isolate):
     assert not isolate.exists()  # generating never writes the store
 
 
-def test_load_into_environ_respects_precedence(isolate, monkeypatch):
-    credentials.save_credentials(testnet_api_key="from-store")
-    # A value already in the env must NOT be clobbered by default (process env wins).
-    monkeypatch.setenv("TESTNET_API_KEY", "from-env")
+def test_a_key_saved_in_the_dashboard_survives_a_restart_with_another_key_in_env(isolate, monkeypatch):
+    # The setup screen came back at every start: `.env` held a rejected key, and it replaced
+    # the working key the user had saved in the dashboard.
+    credentials.save_credentials(testnet_api_key="saved-in-dashboard")
+    monkeypatch.setenv("TESTNET_API_KEY", "old-key-in-env-file")  # what `--env-file .env` sets
+    monkeypatch.setenv("MAINNET_API_KEY", "only-in-env-file")
     credentials.load_into_environ()
-    assert os.environ["TESTNET_API_KEY"] == "from-env"
-    # override=True flips that.
-    credentials.load_into_environ(override=True)
-    assert os.environ["TESTNET_API_KEY"] == "from-store"
+    assert os.environ["TESTNET_API_KEY"] == "saved-in-dashboard"
+    # A name nobody saved in the dashboard still comes from the environment.
+    assert os.environ["MAINNET_API_KEY"] == "only-in-env-file"
 
 
 def test_load_tolerates_missing_and_corrupt_file(isolate):

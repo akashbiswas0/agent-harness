@@ -63,6 +63,7 @@ def test_saved_prompt_is_selectable_and_keeps_the_json_contract(archetypes_dir):
         }
     )
     assert "skeptical news trader" in prompt.system
+    assert "Check the date of every source." in prompt.system  # the shared rules
     assert '"action": "buy" | "sell" | "hold"' in prompt.system
     assert "edge_threshold: 0.12" in prompt.user
     assert "Act only on a finished story." in prompt.user
@@ -85,8 +86,16 @@ def test_launch_config_accepts_saved_archetype(archetypes_dir):
 
 def test_cannot_replace_a_builtin(archetypes_dir):
     with pytest.raises(PromptArchetypeError, match="built-in"):
+        save_prompt_archetype(_spec(name="default"), archetypes_dir)
+    assert not getattr(REGISTRY["default"], "prompt_origin", False)
+
+
+def test_cannot_take_the_old_name_of_a_renamed_builtin(archetypes_dir):
+    # "base" still resolves to active_trader for stored configs, so a saved prompt may
+    # not claim it.
+    with pytest.raises(PromptArchetypeError, match="old name"):
         save_prompt_archetype(_spec(name="base"), archetypes_dir)
-    assert not getattr(REGISTRY["base"], "prompt_origin", False)
+    assert "base" not in REGISTRY
 
 
 def test_delete_removes_it_from_the_registry(archetypes_dir):
@@ -121,11 +130,13 @@ def test_api_create_list_and_reject_builtin(archetypes_dir, tmp_path):
     assert body["summaries"]["news_skeptic"] == SUMMARY
     assert body["edge_defaults"]["news_skeptic"] == 0.12
     assert body["edge_defaults"]["research_value"] == 0.15
-    assert "base" not in body["custom"]
+    assert "default" in body["archetypes"]
+    assert "default" not in body["custom"]
+    assert body["edge_defaults"]["default"] == 0.05
 
     blocked = client.post(
         "/api/archetypes",
-        json={"name": "base", "summary": SUMMARY, "system_prompt": SYSTEM, "edge_threshold": 0.1},
+        json={"name": "default", "summary": SUMMARY, "system_prompt": SYSTEM, "edge_threshold": 0.1},
     )
     assert blocked.status_code == 422
 

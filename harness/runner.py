@@ -176,6 +176,7 @@ def _think(
     web_search: bool = False,
     web_search_max_results: int | None = None,
     web_search_max_total_results: int | None = None,
+    web_search_max_uses: int | None = None,
     cache_prefix: str = "",
     on_usage: Optional[Callable[[dict[str, Any]], None]] = None,
     may_retry: Optional[Callable[[], bool]] = None,
@@ -197,6 +198,7 @@ def _think(
             web_search=use_web_search,
             web_search_max_results=web_search_max_results,
             web_search_max_total_results=web_search_max_total_results,
+            web_search_max_uses=web_search_max_uses,
         )
         if on_usage is not None:
             on_usage(result.usage)
@@ -578,6 +580,9 @@ def run(
                         config.model.web_search_max_total_results,
                         per_search * config.model.web_search_max_calls_per_step,
                     ),
+                    # Sent to the provider, so the limit holds during the call where the
+                    # provider honours it. The count after the call (below) covers the rest.
+                    web_search_max_uses=config.model.web_search_max_calls_per_step,
                     cache_prefix=prompt.cache_prefix,
                 )
 

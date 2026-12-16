@@ -200,51 +200,6 @@ def _cmd_reflect(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
-# shadow (with-journal vs without-journal comparison, read-only)
-def _cmd_shadow(args: argparse.Namespace) -> int:
-    from harness import shadow
-    from harness.store.repository import Repository
-
-    try:
-        repo = Repository.from_sqlite(args.db, must_exist=True)
-    except FileNotFoundError as e:
-        print(f"error: {e}", file=sys.stderr)
-        return EXIT_RUNTIME
-    s = shadow.summarize(repo, args.agent)
-    repo.engine.dispose()
-    if args.json:
-        print(s.model_dump_json(indent=2))
-        return EXIT_OK
-    if not s.compared:
-        print(
-            f"no compared decisions for {args.agent!r} — run it with memory.enabled and "
-            "memory.shadow_without_journal, with a non-empty journal"
-        )
-        return EXIT_OK
-    pct = lambda x: "n/a" if x is None else f"{x:.0%}"  # noqa: E731
-    print(f"agent: {s.agent_name}")
-    print(
-        f"decisions compared: {s.compared} (failed shadow calls: {s.errors}); "
-        f"same {s.same}, different trade {s.different_trade}, "
-        f"only with journal {s.memory_only_traded}, only without {s.shadow_only_traded}"
-    )
-    print(
-        f"disagreement: {pct(s.disagree_rate)}; noise floor: {pct(s.noise_disagree_rate)} "
-        f"(n={s.noise_compared}); journal effect: {pct(s.net_effect_rate)}"
-    )
-    print(
-        f"P&L at the observed quote, {s.scored} resolved decision(s): "
-        f"with journal {s.with_pnl_usdc:+.2f} USDC, without {s.without_pnl_usdc:+.2f} USDC"
-    )
-    if s.paired_brier_n:
-        print(
-            f"Brier on {s.paired_brier_n} paired estimate(s) (lower is better): "
-            f"with {s.with_brier:.3f}, without {s.without_brier:.3f}"
-        )
-    print(f"extra tokens spent on the comparison: {s.shadow_tokens:,}")
-    return EXIT_OK
-
-
 # settle (backfill won/lost from the chain — no LLM, no funds)
 def _cmd_settle(args: argparse.Namespace) -> int:
     from harness.delphi.client import DelphiError, HttpDelphiClient
@@ -1119,14 +1074,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="reflection passes to run while settled trades are still queued (default 1)",
     )
     prf.set_defaults(func=_cmd_reflect)
-
-    psh = sub.add_parser(
-        "shadow", help="compare an agent's decisions with vs without its journal (read-only)"
-    )
-    psh.add_argument("--agent", required=True, help="agent name")
-    psh.add_argument("--db", default="./data/batch.db", help="trajectory DB (default data/batch.db)")
-    psh.add_argument("--json", action="store_true", help="print the full summary as JSON")
-    psh.set_defaults(func=_cmd_shadow)
 
     pst = sub.add_parser(
         "settle",

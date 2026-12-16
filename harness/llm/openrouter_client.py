@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from typing import Any, Optional
 
 import httpx
@@ -160,6 +161,48 @@ def _list_models(url: str, headers: dict[str, str], timeout: float) -> list[str]
         return []
 
 
+_PRICES_KEPT_SECONDS = 3600.0
+_PRICES_RETRY_SECONDS = 60.0
+_price_cache: dict[str, Any] = {"until": 0.0, "prices": {}}
+
+
+def list_openrouter_prices(
+    *, base_url: str = OPENROUTER_BASE_URL, timeout: float = 8.0
+) -> dict[str, dict[str, float]]:
+    """USD prices by model id, from OpenRouter's public `GET /models` (no key needed):
+    `prompt` and `completion` per token, and `web_search` per search where the list gives
+    one. Kept for an hour. When the list cannot be read: the last prices read, else {}."""
+    now = time.monotonic()
+    if now < _price_cache["until"]:
+        return _price_cache["prices"]
+    prices: dict[str, dict[str, float]] = {}
+    try:
+        resp = httpx.get(base_url.rstrip("/") + "/models", headers={}, timeout=timeout)
+        resp.raise_for_status()
+        for model in resp.json()["data"]:
+            row = _price_row(model.get("pricing"))
+            if row is not None:
+                prices[model["id"]] = row
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+        prices = {}
+    if prices:
+        _price_cache.update(until=now + _PRICES_KEPT_SECONDS, prices=prices)
+    else:
+        _price_cache["until"] = now + _PRICES_RETRY_SECONDS
+    return _price_cache["prices"]
+
+
+def _price_row(pricing: Any) -> Optional[dict[str, float]]:
+    """One model's prices, or None when it has no fixed price (routers list -1)."""
+    try:
+        row = {"prompt": float(pricing["prompt"]), "completion": float(pricing["completion"])}
+        if pricing.get("web_search") is not None:
+            row["web_search"] = float(pricing["web_search"])
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return None
+    return None if min(row.values()) < 0 else row
+
+
 def client_for(model_cfg: Any) -> "OpenRouterClient":
     """The LLM client for a run's `model:` block."""
     return OpenRouterClient(api_key_env=model_cfg.api_key_env)
@@ -200,6 +243,7 @@ class OpenRouterClient:
         web_search: bool = False,
         web_search_max_results: int | None = None,
         web_search_max_total_results: int | None = None,
+        web_search_max_uses: int | None = None,
         cache_prefix: str = "",
     ) -> CompletionResult:
         base_extra: dict[str, Any] = {}
@@ -228,6 +272,12 @@ class OpenRouterClient:
         # The config rejects a total below per-search (#105). For any other caller, shrink
         # the per-search count to fit: the configured total is never raised.
         max_results = min(max_results, max_total)
+        search_params: dict[str, Any] = {"max_results": max_results, "max_total_results": max_total}
+        if web_search_max_uses is not None:
+            # The most searches in this one request. OpenRouter counts them itself for its
+            # own search engines and passes the number to Anthropic's search as `max_uses`.
+            # Other providers' built-in search ignores it, so callers still count afterwards.
+            search_params["max_uses"] = max(1, int(web_search_max_uses))
         messages = _messages(model_identifier, system, user, cache_prefix)
 
         def create(with_tools: bool):
@@ -238,13 +288,7 @@ class OpenRouterClient:
                 # search AND cumulatively across the whole request, so an eager searcher can't
                 # balloon the prompt (and the bill) — see the WEB_SEARCH_* constants above.
                 extra_body["tools"] = [
-                    {
-                        "type": "openrouter:web_search",
-                        "parameters": {
-                            "max_results": max_results,
-                            "max_total_results": max_total,
-                        },
-                    }
+                    {"type": "openrouter:web_search", "parameters": dict(search_params)}
                 ]
             return self._client.chat.completions.create(
                 model=model_identifier,

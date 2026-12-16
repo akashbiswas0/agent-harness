@@ -5,6 +5,7 @@ from sqlalchemy.engine import Engine
 from sqlmodel import Session, SQLModel, create_engine
 
 from harness.store import models as _models  # noqa: F401
+from harness.benchmark import models as _benchmark_models  # noqa: F401,E402 — registers the benchmark tables
 
 
 def make_engine(

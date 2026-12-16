@@ -31,13 +31,20 @@ class ConfigSummary(BaseModel):
     run_ids: list[str]
 
 
+def is_benchmark_run(run: Any) -> bool:
+    """A benchmark contestant's run. These are shown on the benchmark's own page, not in
+    the lists of Trade agents."""
+    tags = getattr(run, "tags_json", None) or []
+    return bool(tags) and tags[0] == "benchmark" and (run.agent_name or "").startswith("bench-")
+
+
 def summarize_by_config(repo: Repository) -> list[ConfigSummary]:
     """Group `repo.list_runs()` (newest first) by config_hash and aggregate.
 
     The representative row per config is the NEWEST run (runs come newest-first),
     so `last_*` fields reflect the most recent run while counts span every run.
     """
-    runs = repo.list_runs()  # newest first
+    runs = [r for r in repo.list_runs() if not is_benchmark_run(r)]  # newest first
     groups: dict[str, list] = {}
     for run in runs:
         groups.setdefault(run.config_hash, []).append(run)

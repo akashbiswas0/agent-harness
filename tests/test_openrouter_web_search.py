@@ -97,6 +97,15 @@ def test_web_search_respects_per_call_caps(monkeypatch):
     assert params["max_total_results"] == 30
 
 
+def test_the_search_limit_is_sent_only_when_one_is_given(monkeypatch):
+    c, calls = _client(monkeypatch, [_Resp(), _Resp()])
+    c.complete("s", "u", model_identifier="m", web_search=True, web_search_max_uses=3)
+    c.complete("s", "u", model_identifier="m", web_search=True)
+    limited, unlimited = (call["extra_body"]["tools"][0]["parameters"] for call in calls)
+    assert limited["max_uses"] == 3
+    assert "max_uses" not in unlimited  # nothing new is sent for a caller that sets no limit
+
+
 def test_web_search_never_raises_the_configured_total(monkeypatch):
     c, calls = _client(monkeypatch, [_Resp()])
     c.complete(

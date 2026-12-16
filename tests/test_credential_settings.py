@@ -74,6 +74,17 @@ def test_env_override_flagged(isolate, monkeypatch):
     assert _row(credentials.list_settings(), "OPENROUTER_API_KEY")["env_override"] is True
 
 
+def test_a_saved_value_is_no_longer_marked_as_from_env(isolate, monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", SECRET)
+    credentials.load_into_environ()
+    credentials.save_settings({"OPENROUTER_API_KEY": "sk-or-" + "b" * 30})
+    assert _row(credentials.list_settings(), "OPENROUTER_API_KEY")["env_override"] is False
+    # And at the next start the saved one is used, so it is still not "from .env".
+    monkeypatch.setenv("OPENROUTER_API_KEY", SECRET)
+    credentials.load_into_environ()
+    assert _row(credentials.list_settings(), "OPENROUTER_API_KEY")["env_override"] is False
+
+
 def test_api_round_trip_never_echoes_secret(tmp_path):
     c = _client(tmp_path)
     r = c.post("/api/credentials/settings", json={"values": {"OPENROUTER_API_KEY": SECRET}})

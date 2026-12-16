@@ -24,6 +24,7 @@ class MockLLMClient:
         self._usage = usage or {"prompt_tokens": 10, "completion_tokens": 5, "total_tokens": 15}
         self.calls: list[tuple[str, str]] = []
         self.web_search_calls: list[bool] = []  # web_search flag per call, for assertions
+        self.search_limits: list[int | None] = []  # web_search_max_uses per call
         self._idx = 0
 
     def complete(
@@ -37,12 +38,14 @@ class MockLLMClient:
         web_search: bool = False,
         web_search_max_results: int | None = None,
         web_search_max_total_results: int | None = None,
+        web_search_max_uses: int | None = None,
         cache_prefix: str = "",
     ) -> CompletionResult:
         if cache_prefix:
             user = f"{cache_prefix}\n\n{user}"  # what the model receives, as one text
         self.calls.append((system, user))
         self.web_search_calls.append(web_search)
+        self.search_limits.append(web_search_max_uses)
         if callable(self._responses):
             text = self._responses(system, user)
         elif isinstance(self._responses, list) and self._idx < len(self._responses):

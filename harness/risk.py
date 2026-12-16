@@ -153,6 +153,10 @@ def enforce_sell(
 
     # size_usdc = approx USDC notional to exit (full exit when >= mark).
     size = min(requested, risk.max_trade_usdc, position_mark_usdc)
+    # A sell that would leave less than the smallest buy sells the whole position. A model
+    # sizes "sell everything" from rounded numbers, and the crumbs it leaves are not a bet.
+    if position_mark_usdc <= risk.max_trade_usdc and position_mark_usdc - size < min_buy_usdc(config):
+        size = position_mark_usdc
 
     if size < MIN_TRADE_USDC:
         return RiskResult(

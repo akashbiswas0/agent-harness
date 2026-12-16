@@ -119,6 +119,14 @@ class ScaffoldCfg(_Strict):
     archetype: str  # validated against the live scaffold REGISTRY
     params: dict[str, Any] = Field(default_factory=dict)
 
+    @field_validator("archetype", mode="before")
+    @classmethod
+    def _archetype_current_name(cls, v: Any) -> Any:
+        """A config saved before a strategy was renamed loads as the strategy's name today."""
+        from harness.scaffolds.base import current_name
+
+        return current_name(v) if isinstance(v, str) else v
+
     @model_validator(mode="after")
     def _archetype_in_registry(self) -> "ScaffoldCfg":
         from harness.scaffolds import REGISTRY

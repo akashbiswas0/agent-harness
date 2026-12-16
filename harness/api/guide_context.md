@@ -24,15 +24,39 @@ Combine them and there are four situations. The safe default is **testnet + pape
 
 ## The pages (top navigation)
 
-The bar across the top has four links: **Fleet**, **Live**, **Configure & Launch**, and
-**Library**. A coloured chip next to the title shows which blockchain you're connected to
+The bar across the top has four links: **Home**, **Benchmark**, **Trade** and **Settings**.
+The pages that belong to Trade (**Agents**, **New agent**, **Live**, **Saved setups**,
+**All runs**) are in a second row of links that appears under the bar on those pages.
+A coloured chip next to the title shows which blockchain you're connected to
 (it turns **red** on mainnet). On the right, "**N running**" / "**N idle**" pills appear
 when agents are active — click them to jump to Live.
 
-### Fleet (the home page, "/")
-A grid with one row per agent configuration. For each it rolls up: how many runs it has
-had, its win rate on settled bets, and its most recent profit/loss. This is the high-level
-"how is everyone doing" view. Click a row/run to open its **Run detail**.
+### Home ("/")
+Two cards. **Benchmark** compares models fairly; **Trade** runs one agent your way. Below
+them are the most recent benchmarks and agents.
+
+### Benchmark ("/benchmarks")
+The only place where models are compared. A benchmark has a **snapshot** (a fixed list of
+markets), one to six **contestants** (each a model and a strategy), and one set of **rules**
+shared by all of them: trading budget, largest position per market, minimum edge, web
+searches per call (off, or up to 1 to 5), re-check trigger, re-checks per market (1 to 3)
+and a spend cap on model calls. **New benchmark** is four steps: network
+and money (paper money only for now), markets (generate the snapshot), contestants, rules.
+In the first round the harness goes through the markets one at a time, reads the price once
+and asks every contestant at that same price. Afterwards, while the dashboard is running, a
+market whose price moves by the chosen amount is put to every contestant again, up to the
+chosen number of times per market, spread over the time the market has left. The search
+limit is sent to the provider: Anthropic models cannot go over it, another provider's own
+search may ignore it, and the results page then names the contestant. The results page shows a one-sentence **verdict**, the standings (forecast
+accuracy as a Brier score where lower is better, profit, return, model cost, and a "Market
+price" row that never bets) and every market side by side; click a market to read each
+contestant's reasoning. Results are provisional until enough markets have resolved.
+
+### Trade: Agents ("/trade")
+One row per agent setup. For each it rolls up: how many runs it has had, its win rate on
+settled bets, and its most recent profit/loss. These agents ran at different times under
+different settings, so they are not ranked against each other. Click a row/run to open its
+**Run detail**.
 
 ### Live ("/live")
 The real-time view. It shows:
@@ -44,12 +68,12 @@ The real-time view. It shows:
 - The **sidecar / chain access** controls: start or stop the connection to the blockchain,
   pick the network, and toggle whether real trades are allowed.
 
-### Configure & Launch ("/configure")
+### Trade: New agent ("/configure")
 Build an agent from scratch: pick an **archetype** (its strategy style), set its risk and
 trading knobs, **validate** the config, optionally **save** it to your Library, and
 **launch** it — either as a one-shot **run** or as a **continuous** (watch) agent.
 
-### Library ("/library")
+### Trade: Saved setups ("/library")
 Your saved configurations. Open one to review it, relaunch it, or delete it. The list is
 ordered by **Last run**, most recent first; configs that never ran come last, by name.
 Editing a config makes it a new config, so it shows "never" until it runs again.
@@ -67,8 +91,11 @@ reported" means the provider sent no cost for that step.
 ## Glossary (the words on screen)
 
 - **Agent** — one AI trader defined by a configuration (a strategy + risk limits + a model).
-- **Archetype** — the agent's strategy style. Four ship today:
-  - *base* — baseline trader; low edge bar; prefer a clear trade over endless holds (start here).
+- **Archetype** — the agent's strategy style. Five ship today:
+  - *default* — neutral trader; starts from the market price, bets only on an edge it can
+    explain, sizes each bet to its confidence, and otherwise holds (start here).
+  - *active_trader* — trades readily; low edge bar; prefers a clear trade over endless holds
+    (this was called *base*).
   - *single_market_analyst* — focuses on the best single opportunity; acts readily (greedy).
   - *research_value* — conservative; demands a bigger edge before betting; trades less often.
   - *plan_execute* — spreads bets across several markets (diversifying).
@@ -85,7 +112,7 @@ reported" means the provider sent no cost for that step.
   on paper runs it's simulated, on live runs it's real.
 - **Win rate** — wins over settled bets: of the trades whose market has resolved, the share
   that picked the winning outcome. Open bets don't count yet, and a position sold before the
-  market resolved is neither a win nor a loss. Fleet and the run page show it the same way,
+  market resolved is neither a win nor a loss. Trade's list and the run page show it the same way,
   e.g. 78% (21/27 settled).
 - **Max drawdown** — the largest peak-to-trough drop in value during a run; a measure of how
   rough the ride was. Smaller is steadier.
@@ -144,9 +171,9 @@ reported" means the provider sent no cost for that step.
 Size limits only **shrink** a trade to fit, never grow it. Transaction and
 open-market limits reject actions that are not permitted.
 
-## Configure & Launch steps
+## New agent steps
 
-**Configure & Launch** is a numbered, seven-step form with a progress bar at the top; any step
+**New agent** is a numbered, seven-step form with a progress bar at the top; any step
 can be clicked at any time, and Back / Next move between them. Rarely-changed knobs sit under
 "**More options**" inside their step. Everything has sensible defaults.
 
@@ -174,7 +201,7 @@ can be clicked at any time, and Back / Next move between them. Rarely-changed kn
 Model spend is capped per evaluation, per continuous session, and per day across all agents
 (the daily cap is set on the server with `HARNESS_DAILY_SPEND_USD`, default $50, and cannot
 be changed from the dashboard). Each cap is checked before every model call. The Live and
-Fleet pages show spend against the caps, and a run that reached one shows `spend_cap_run`,
+The Trade list shows spend against the caps, and a run that reached one shows `spend_cap_run`,
 `spend_cap_session` or `spend_cap_day` as its stop reason. A run also stops before its first
 model call with `markets_unpriced` when the SDK cannot price most of the listed markets.
 
@@ -212,11 +239,11 @@ Paper-on-mainnet is safe — it reads real market data but never places an order
 
 ## Common how-tos
 
-1. **Launch a quick, safe test agent.** Go to **Configure & Launch**, pick an archetype,
+1. **Launch a quick, safe test agent.** Go to **New agent**, pick an archetype,
    leave the defaults (testnet + paper), click validate, then launch as a one-shot run.
-   Watch it on **Live**, then open it from **Fleet** to see metrics.
+   Watch it on **Live**, then open it from **Trade** to see metrics.
 2. **Make an agent that "only holds" actually trade.** Lower its **edge_threshold** in
-   **Configure & Launch** (it's being too picky), and check that your **market_selection**
+   **New agent** (it's being too picky), and check that your **market_selection**
    includes open markets.
 3. **Keep an agent reacting over time.** Launch it as **continuous** (watch) instead of a
    one-shot run.
@@ -229,13 +256,14 @@ Paper-on-mainnet is safe — it reads real market data but never places an order
    markets that are still open stay pending until they resolve on-chain.
 6. **Understand a red "mainnet" chip.** You're connected to the real-money chain. Switch to
    testnet on **Live** if you only meant to practice.
-7. **Compare strategies.** Use **Fleet** to see win rate and last P&L per config, then open
-   individual runs for drawdown, Sharpe, Brier and the calibration plot.
+7. **Compare models or strategies.** Start a **Benchmark**: it gives every contestant the
+   same markets, prices and rules, which separate Trade agents never have. Trade's list
+   shows each agent's own win rate and last P&L, but those are not a fair comparison.
 8. **"Launch was blocked because the sidecar isn't running."** An agent can't reach the
    markets without the **sidecar** (chain connection) up, so launching is blocked until it
    is. Click **Go to Start sidecar** in the error (or go to **Live** and find **Sidecar
    (chain access)**), click **Start sidecar** (wait for the status to read healthy), then
-   return to **Configure & Launch** and launch again.
+   return to **New agent** and launch again.
 
 ## What the assistant can and cannot do
 

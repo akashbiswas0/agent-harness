@@ -1,7 +1,7 @@
 from typing import Any
 
 from harness.scaffolds.base import (
-    DECISION_JSON_CONTRACT,
+    COMMON_ENDING,
     Prompt,
     Scaffold,
     register,
@@ -36,7 +36,7 @@ market's edge >= the edge_threshold. SELL a held position when its edge has flip
 (no shorting). Otherwise HOLD. Respect the budget, max trade size, and per-market cap. One action
 per step.
 
-{DECISION_JSON_CONTRACT}"""
+{COMMON_ENDING}"""
 
 
 @register("plan_execute")
