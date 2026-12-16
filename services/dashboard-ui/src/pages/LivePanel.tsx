@@ -1010,7 +1010,7 @@ export function LivePanel() {
   return (
     <div>
       <h1>Live</h1>
-      <p className="subtitle">What the fleet is doing right now.</p>
+      <p className="subtitle">What your agents are doing right now, and the chain connection they use.</p>
 
       {launchFlash ? (
         <div className="okbox">

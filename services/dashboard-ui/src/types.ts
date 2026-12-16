@@ -8,7 +8,6 @@ export type PreflightResult = S["PreflightResult"];
 export type RunSummary = S["RunSummary"];
 export type ActivityEvent = S["ActivityEvent"];
 export type AgentJournal = S["AgentJournal"];
-export type ShadowSummary = S["ShadowSummary"];
 export type LearningSummary = S["LearningSummary"];
 export type ConfigSummary = S["ConfigSummary"];
 export type RunMetrics = S["RunMetrics"];
@@ -169,4 +168,232 @@ export interface ConfigHistory {
   trade_count: number;
   decisions: ActivityEvent[];
   step_count: number;
+}
+
+// ------------------------------------------------------------------ benchmark #
+// Hand-written: the benchmark endpoints return plain objects (no response model).
+
+export interface BenchmarkOptions {
+  categories: { value: string; label: string }[];
+  closes_within_hours: { choices: number[]; default: number };
+  market_count: { min: number; max: number; default: number };
+  choose_by: { choices: string[]; default: string };
+  decided_probability: number;
+  contestants: { min: number; max: number };
+  money: { choices: string[]; default: string; planned: string[] };
+  rules: {
+    max_position_usdc: { default: number };
+    min_edge: { default: number };
+    recheck_points: { choices: (number | null)[]; default: number | null };
+    max_rechecks_per_market?: { min: number; max: number; default: number };
+    web_search: { default: boolean };
+    max_searches_per_call?: { min: number; max: number; default: number };
+    spend_cap_usd: { default: number; max: number };
+  };
+}
+
+export interface SnapshotRequest {
+  categories: string[];
+  closes_within_hours: number | null;
+  count: number;
+  choose_by: string;
+  skip_decided: boolean;
+}
+
+export interface SnapshotMarket {
+  market_address: string;
+  position: number;
+  question: string | null;
+  category: string | null;
+  outcomes: string[];
+  resolves_at: string | null;
+  market_url: string | null;
+  implied_probabilities: number[];
+  winning_outcome_idx: number | null;
+}
+
+export interface Snapshot {
+  snapshot_id: string;
+  name: string;
+  network: string;
+  created_at: string | null;
+  filters: Record<string, unknown>;
+  requested_count: number;
+  matched_count: number;
+  unpriced_count: number;
+  locked: boolean;
+  market_count?: number;
+  markets?: SnapshotMarket[];
+  note?: string;
+}
+
+export interface BenchmarkRules {
+  budget_usdc: number | null;
+  max_position_usdc: number;
+  min_edge: number;
+  recheck_points: number | null;
+  max_rechecks_per_market: number;
+  web_search: boolean;
+  /** null on benchmarks started before the limit existed: no limit was sent. */
+  max_searches_per_call: number | null;
+  spend_cap_usd: number;
+}
+
+export interface ContestantInput {
+  label: string;
+  model_identifier: string;
+  archetype: string;
+}
+
+export interface BenchmarkEstimate {
+  markets: number;
+  calls_per_market: number;
+  max_rechecks_per_market: number;
+  contestants: {
+    label: string;
+    model_identifier: string;
+    per_call_usd: number;
+    /** Where the cost of one call comes from. */
+    source: "measured" | "priced" | "placeholder";
+    basis: string;
+    opening_usd: number;
+    ceiling_usd: number;
+    capped: boolean;
+  }[];
+  opening_usd: number;
+  ceiling_usd: number;
+  spend_cap_usd: number;
+  hard_limit_usd: number;
+  needs_confirmation: boolean;
+  confirm_threshold_usd: number;
+  warnings: string[];
+}
+
+export interface BenchmarkContestant {
+  contestant_id: string;
+  label: string;
+  model_identifier: string;
+  archetype: string;
+  status: string;
+  note: string | null;
+  /** Its run page; null until it has given its first answer. */
+  run_id?: string | null;
+}
+
+export interface BenchmarkStanding {
+  contestant_id: string;
+  label: string;
+  model_identifier: string;
+  archetype: string;
+  status: string;
+  note: string | null;
+  baseline: boolean;
+  profit_usdc: number;
+  return_pct: number | null;
+  open_stake_usdc: number;
+  forecast_accuracy: number | null;
+  opening_accuracy: number | null;
+  closer_than_market: number | null;
+  compared_with_market: number | null;
+  forecasts_missing: number;
+  markets_traded: number;
+  won: number;
+  lost: number;
+  sold_early: number;
+  still_open: number;
+  model_cost_usd: number;
+  model_calls: number;
+  cost_per_market_usd: number | null;
+}
+
+export interface BenchmarkCell {
+  probabilities: number[] | null;
+  opening_probabilities: number[] | null;
+  calls: number;
+  bought_usdc: number;
+  sold_usdc: number;
+  shares: Record<string, number>;
+  profit_usdc: number | null;
+  result: "won" | "lost" | "sold" | "open" | null;
+}
+
+export interface BenchmarkMarketRow {
+  market_address: string;
+  question: string | null;
+  outcomes: string[];
+  winning_outcome_idx: number | null;
+  opening_probabilities: number[] | null;
+  latest_probabilities: number[] | null;
+  rechecks: number;
+  contestants: Record<string, BenchmarkCell | null>;
+  category: string | null;
+  resolves_at: string | null;
+  market_url: string | null;
+}
+
+export interface BenchmarkResults {
+  markets_total: number;
+  markets_resolved: number;
+  verdict: { kind: string; text: string; leader?: string; confidence?: number };
+  standings: BenchmarkStanding[];
+  markets: BenchmarkMarketRow[];
+  limits: string[];
+}
+
+export interface Benchmark {
+  benchmark_id: string;
+  name: string;
+  snapshot_id: string;
+  network: string;
+  money: string;
+  status: "created" | "opening" | "watching" | "final" | "stopped" | "failed";
+  error: string | null;
+  created_at: string | null;
+  started_at: string | null;
+  opened_at: string | null;
+  ended_at: string | null;
+  rules: BenchmarkRules;
+  budget_usdc: number;
+  markets_total: number;
+  markets_resolved: number;
+  dropped: { market_address: string; question?: string | null; reason: string }[];
+  contestants: BenchmarkContestant[];
+  held_constant: {
+    temperature: number;
+    max_tokens: number;
+    max_rechecks_per_market: number;
+    memory: boolean;
+    one_price_record: boolean;
+  };
+  results?: BenchmarkResults;
+}
+
+export interface BenchmarkAnswer {
+  kind: "opening" | "recheck";
+  at: string | null;
+  reading_id: number | null;
+  probabilities: number[] | null;
+  action: string;
+  outcome_idx: number | null;
+  requested_usdc: number | null;
+  status: string;
+  reason: string | null;
+  shares: number;
+  fill_usdc: number;
+  fill_price: number | null;
+  reasoning: string | null;
+  run_id: string | null;
+  step_id: number | null;
+}
+
+export interface BenchmarkMarketDetail {
+  market_address: string;
+  question: string | null;
+  outcomes: string[];
+  resolves_at: string | null;
+  market_url: string | null;
+  rules: string | null;
+  winning_outcome_idx: number | null;
+  readings: { reading_id: number; kind: string; at: string | null; implied_probabilities: number[] }[];
+  contestants: { contestant_id: string; label: string; answers: BenchmarkAnswer[] }[];
 }

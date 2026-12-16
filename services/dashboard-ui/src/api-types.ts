@@ -68,26 +68,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/agents/{agent_name}/shadow": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Agent Shadow
-         * @description With-journal vs without-journal decisions on the same observations.
-         */
-        get: operations["agent_shadow_api_agents__agent_name__shadow_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/agents/{agent_name}/learning": {
         parameters: {
             query?: never;
@@ -1016,6 +996,207 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/benchmarks/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Options
+         * @description Choices, limits and defaults of the benchmark setup form.
+         */
+        get: operations["options_api_benchmarks_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Snapshots */
+        get: operations["list_snapshots_api_benchmarks_snapshots_get"];
+        put?: never;
+        /**
+         * Generate Snapshot
+         * @description Generate a snapshot: choose markets by the filters and save the list.
+         */
+        post: operations["generate_snapshot_api_benchmarks_snapshots_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/snapshots/{snapshot_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Snapshot */
+        get: operations["get_snapshot_api_benchmarks_snapshots__snapshot_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/snapshots/{snapshot_id}/markets/{market_address}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Snapshot Market
+         * @description Take one market out of a snapshot. Refused once a benchmark has started on it.
+         */
+        delete: operations["remove_snapshot_market_api_benchmarks_snapshots__snapshot_id__markets__market_address__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Estimate Benchmark
+         * @description Model spend of a benchmark before it starts: opening round and ceiling.
+         */
+        post: operations["estimate_benchmark_api_benchmarks_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Benchmarks */
+        get: operations["list_benchmarks_api_benchmarks_get"];
+        put?: never;
+        /**
+         * Start Benchmark
+         * @description Create a benchmark and start its opening round in the background.
+         */
+        post: operations["start_benchmark_api_benchmarks_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/{benchmark_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Benchmark
+         * @description One benchmark with its results: verdict, standings and the market-by-market table.
+         */
+        get: operations["get_benchmark_api_benchmarks__benchmark_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/{benchmark_id}/markets/{market_address}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Benchmark Market
+         * @description One market of a benchmark: its price readings and what each contestant answered,
+         *     with reasoning, opening round and re-checks in order.
+         */
+        get: operations["get_benchmark_market_api_benchmarks__benchmark_id__markets__market_address__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/{benchmark_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Benchmark
+         * @description Stop a benchmark. During the opening round it stops before the next market; after
+         *     it, the benchmark simply stops waiting for results.
+         */
+        post: operations["stop_benchmark_api_benchmarks__benchmark_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/benchmarks/{benchmark_id}/results/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Results
+         * @description Ask the chain now how this benchmark's closed markets came out.
+         */
+        post: operations["check_results_api_benchmarks__benchmark_id__results_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1143,6 +1324,70 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** BenchmarkEstimateRequest */
+        BenchmarkEstimateRequest: {
+            /** Snapshot Id */
+            snapshot_id?: string | null;
+            /** Market Count */
+            market_count?: number | null;
+            /** Contestants */
+            contestants: components["schemas"]["ContestantSpec"][];
+            rules?: components["schemas"]["BenchmarkRules"];
+        };
+        /** BenchmarkRequest */
+        BenchmarkRequest: {
+            /** Name */
+            name?: string | null;
+            /** Snapshot Id */
+            snapshot_id: string;
+            /**
+             * Money
+             * @default paper
+             * @enum {string}
+             */
+            money: "paper" | "live";
+            /** Contestants */
+            contestants: components["schemas"]["ContestantSpec"][];
+            rules?: components["schemas"]["BenchmarkRules"];
+            /**
+             * Spend Ack
+             * @default false
+             */
+            spend_ack: boolean;
+        };
+        /**
+         * BenchmarkRules
+         * @description The settings every contestant of one benchmark shares.
+         */
+        BenchmarkRules: {
+            /** Budget Usdc */
+            budget_usdc?: number | null;
+            /**
+             * Max Position Usdc
+             * @default 50
+             */
+            max_position_usdc: number;
+            /**
+             * Min Edge
+             * @default 0.05
+             */
+            min_edge: number;
+            /**
+             * Recheck Points
+             * @default 0.1
+             */
+            recheck_points: number | null;
+            /**
+             * Web Search
+             * @default true
+             */
+            web_search: boolean;
+            /**
+             * Spend Cap Usd
+             * @default 5
+             */
+            spend_cap_usd: number;
+        };
         /**
          * BookPosition
          * @description One row in a Live/Paper position book (chain-backed or store-reconstructed).
@@ -1261,6 +1506,18 @@ export interface components {
             last_status: string;
             /** Run Ids */
             run_ids: string[];
+        };
+        /** ContestantSpec */
+        ContestantSpec: {
+            /** Label */
+            label?: string | null;
+            /** Model Identifier */
+            model_identifier: string;
+            /**
+             * Archetype
+             * @default default
+             */
+            archetype: string;
         };
         /** CostEstimate */
         CostEstimate: {
@@ -1949,74 +2206,6 @@ export interface components {
             /** Last Checked At */
             last_checked_at?: string | null;
         };
-        /** ShadowRow */
-        ShadowRow: {
-            /** Step Id */
-            step_id: number;
-            /** Run Id */
-            run_id: string;
-            /** Timestamp */
-            timestamp?: string | null;
-            /** Kind */
-            kind: string;
-            /** With Journal */
-            with_journal: string;
-            /** Without Journal */
-            without_journal: string;
-            /** With Pnl Usdc */
-            with_pnl_usdc?: number | null;
-            /** Without Pnl Usdc */
-            without_pnl_usdc?: number | null;
-        };
-        /** ShadowSummary */
-        ShadowSummary: {
-            /** Agent Name */
-            agent_name: string;
-            /** Compared */
-            compared: number;
-            /** Errors */
-            errors: number;
-            /** Same */
-            same: number;
-            /** Different Trade */
-            different_trade: number;
-            /** Memory Only Traded */
-            memory_only_traded: number;
-            /** Shadow Only Traded */
-            shadow_only_traded: number;
-            /** Scored */
-            scored: number;
-            /** With Pnl Usdc */
-            with_pnl_usdc: number;
-            /** Without Pnl Usdc */
-            without_pnl_usdc: number;
-            /** Paired Brier N */
-            paired_brier_n: number;
-            /** With Brier */
-            with_brier?: number | null;
-            /** Without Brier */
-            without_brier?: number | null;
-            /** Shadow Tokens */
-            shadow_tokens: number;
-            /**
-             * Noise Compared
-             * @default 0
-             */
-            noise_compared: number;
-            /**
-             * Noise Disagreed
-             * @default 0
-             */
-            noise_disagreed: number;
-            /** Disagree Rate */
-            disagree_rate?: number | null;
-            /** Noise Disagree Rate */
-            noise_disagree_rate?: number | null;
-            /** Net Effect Rate */
-            net_effect_rate?: number | null;
-            /** Disagreements */
-            disagreements: components["schemas"]["ShadowRow"][];
-        };
         /** SidecarStartRequest */
         SidecarStartRequest: {
             /**
@@ -2039,6 +2228,36 @@ export interface components {
             base_url?: string | null;
             /** Message */
             message?: string | null;
+        };
+        /** SnapshotRequest */
+        SnapshotRequest: {
+            /** Name */
+            name?: string | null;
+            /** Categories */
+            categories?: string[];
+            /**
+             * Closes Within Hours
+             * @default 72
+             */
+            closes_within_hours: number | null;
+            /**
+             * Count
+             * @default 20
+             */
+            count: number;
+            /**
+             * Choose By
+             * @default random
+             * @enum {string}
+             */
+            choose_by: "random" | "closes_soon" | "liquidity";
+            /**
+             * Skip Decided
+             * @default true
+             */
+            skip_decided: boolean;
+            /** Seed */
+            seed?: number | null;
         };
         /**
          * SpendSummary
@@ -2311,37 +2530,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConfigHistory"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    agent_shadow_api_agents__agent_name__shadow_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                agent_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ShadowSummary"];
                 };
             };
             /** @description Validation Error */
@@ -3778,6 +3966,387 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GuideChatResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    options_api_benchmarks_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    list_snapshots_api_benchmarks_snapshots_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    generate_snapshot_api_benchmarks_snapshots_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dashboard-token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_snapshot_api_benchmarks_snapshots__snapshot_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                snapshot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_snapshot_market_api_benchmarks_snapshots__snapshot_id__markets__market_address__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dashboard-token"?: string | null;
+            };
+            path: {
+                snapshot_id: string;
+                market_address: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    estimate_benchmark_api_benchmarks_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BenchmarkEstimateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_benchmarks_api_benchmarks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    }[];
+                };
+            };
+        };
+    };
+    start_benchmark_api_benchmarks_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dashboard-token"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BenchmarkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_benchmark_api_benchmarks__benchmark_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                benchmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_benchmark_market_api_benchmarks__benchmark_id__markets__market_address__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                benchmark_id: string;
+                market_address: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_benchmark_api_benchmarks__benchmark_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dashboard-token"?: string | null;
+            };
+            path: {
+                benchmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_results_api_benchmarks__benchmark_id__results_check_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-dashboard-token"?: string | null;
+            };
+            path: {
+                benchmark_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

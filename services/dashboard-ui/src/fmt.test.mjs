@@ -12,6 +12,8 @@ import {
   parseTs,
   stopReason,
   usdCost,
+  resultsCheckNote,
+  whyItStopped,
 } from "./fmt.ts";
 
 test("offset-less timestamps are read as UTC", () => {
@@ -110,4 +112,42 @@ test("a sentence from the server is shown whole; raw output collapses", () => {
   assert.ok(
     errorCollapses(`${"TypeError: fetch failed ".repeat(6)} at connect (node:internal/net:12:34)`),
   );
+});
+
+test("resultsCheckNote says what is new and what is still waiting", () => {
+  assert.equal(
+    resultsCheckNote({ checked: 2, resolved_now: 0, errors: 0 }),
+    "No new results. 2 markets have closed and Delphi has not settled them yet. The dashboard asks again by itself about every 30 minutes.",
+  );
+  assert.equal(
+    resultsCheckNote({ checked: 3, resolved_now: 2, errors: 0 }),
+    "2 new results recorded. 1 market has closed and Delphi has not settled it yet. The dashboard asks again by itself about every 30 minutes.",
+  );
+  assert.equal(
+    resultsCheckNote({ checked: 1, resolved_now: 1, errors: 0 }),
+    "1 new result recorded. No closed market is waiting for a result now.",
+  );
+  assert.match(resultsCheckNote({ checked: 2, resolved_now: 0, errors: 1 }), /1 of them could not be read/);
+  assert.match(resultsCheckNote({ checked: 0, resolved_now: 0, errors: 0 }), /^No market is waiting for a result\./);
+});
+
+test("whyItStopped says why a run ended without setting names", () => {
+  assert.equal(whyItStopped("stopped: user requested stop-all (orphaned after restart)"), "You stopped this agent.");
+  assert.equal(
+    whyItStopped("stopped: max_buys (100) reached and book is flat"),
+    "It stopped by itself: it reached its limit of 100 buys and holds nothing.",
+  );
+  assert.equal(
+    whyItStopped("completed: max_buys (3) reached on a one-shot run"),
+    "It stopped by itself: it reached its limit of 3 buys.",
+  );
+  assert.equal(
+    whyItStopped("stopped: max_buys (5) and max_sells (2) reached"),
+    "It stopped by itself: it reached its limits of 5 buys and 2 sells.",
+  );
+  assert.equal(
+    whyItStopped("stopped: max_session_buys (50) reached"),
+    "It stopped by itself: it reached its limit of 50 buys for the session.",
+  );
+  assert.equal(whyItStopped(null), null);
 });

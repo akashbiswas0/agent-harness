@@ -104,7 +104,7 @@ function SettingField({
           <span className="badge badge-muted">not set</span>
         )}{" "}
         {r.env_override ? (
-          <span className="badge badge-idle" title="Also set in .env or the shell, which wins after a restart">
+          <span className="badge badge-idle" title="This value comes from .env or the shell. Save one here and the dashboard uses yours from then on.">
             from .env
           </span>
         ) : null}

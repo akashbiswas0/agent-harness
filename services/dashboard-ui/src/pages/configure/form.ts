@@ -104,7 +104,7 @@ export type SetField = <K extends keyof FormState>(k: K, v: FormState[K]) => voi
 
 export const DEFAULTS: FormState = {
   name: "baseline",
-  archetype: "base",
+  archetype: "default",
   model: "",
   network: "testnet",
   mode: "paper",
@@ -126,7 +126,7 @@ export const DEFAULTS: FormState = {
   temperature: 0.2,
   maxTokens: 16000,
   maxSteps: 10,
-  edgeThreshold: 0.03,
+  edgeThreshold: 0.05,
   categories: [],
   keywordsText: "",
   orderBy: "mixed",

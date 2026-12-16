@@ -584,15 +584,25 @@ th.num {
 .why {
   color: var(--text-muted);
   font-style: italic;
+}
+.why-text {
   white-space: pre-wrap;
   word-break: break-word;
   cursor: pointer;
 }
-.why.clamped {
+/* The clamp sits on the text itself, never on a padded box: padding under a clamped box
+   shows the top of the next line. */
+.why-text.clamped {
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.why-more {
+  margin: 3px 0 0;
+  font-style: normal;
+  font-size: 12px;
+  text-decoration: underline;
 }
 .step-why {
   padding: 0 12px 8px 70px;
@@ -1681,4 +1691,447 @@ tr.clickable {
 .cost-estimate-warning {
   color: var(--neg);
   font-size: 13px;
+}
+
+/* ------------------------------------------------- two modes (Home, Benchmark) ---- */
+/* Second row of links, shown on Trade's pages. */
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  padding: 8px 24px;
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: var(--ls-label);
+}
+.subnav a {
+  color: var(--text-muted);
+  text-decoration: none;
+}
+.subnav a:hover,
+.subnav a.active {
+  color: var(--accent);
+}
+
+.home-cards {
+  margin: 28px 0 8px;
+}
+.home-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 26px 26px;
+}
+.home-card h2 {
+  margin: 0;
+  font-size: 26px;
+  color: var(--accent);
+}
+.home-card p {
+  margin: 0;
+  line-height: 1.6;
+  max-width: 60ch;
+}
+.home-card .btn {
+  align-self: flex-start;
+  margin-top: auto;
+  text-decoration: none;
+}
+a.btn {
+  display: inline-block;
+  text-decoration: none;
+}
+
+/* A term with help. The "?" shows that an explanation exists; hover or focus opens it. */
+.tip {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  cursor: help;
+  outline: none;
+}
+.tip-term {
+  border-bottom: 1px dotted var(--text-muted);
+}
+.tip-mark {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  line-height: 14px;
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  flex: none;
+}
+.tip:hover .tip-mark,
+.tip:focus .tip-mark {
+  color: var(--btn-text);
+  background: var(--accent);
+}
+.tip-bubble {
+  display: none;
+  position: absolute;
+  z-index: 40;
+  left: 0;
+  top: calc(100% + 6px);
+  width: max-content;
+  max-width: min(340px, 80vw);
+  padding: 9px 11px;
+  background: var(--surface-elev);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: normal;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  white-space: normal;
+}
+.tip-right .tip-bubble {
+  left: auto;
+  right: 0;
+}
+.tip:hover .tip-bubble,
+.tip:focus .tip-bubble {
+  display: block;
+}
+
+/* Setup form pieces */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.chip-on {
+  color: var(--btn-text);
+  background: var(--btn-bg);
+  border-color: var(--btn-bg);
+}
+label.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text);
+}
+label.choice input {
+  width: auto;
+  box-shadow: none;
+}
+label.choice-off {
+  color: var(--text-muted);
+}
+.held-list {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+
+/* Results page */
+.verdict {
+  margin: 4px 0 8px;
+  padding: 18px 20px;
+}
+.verdict-text {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.35;
+  color: var(--accent);
+  margin: 6px 0 8px;
+}
+.verdict-failed .verdict-text {
+  color: var(--neg);
+}
+.cell-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+tr.clickable {
+  cursor: pointer;
+}
+tr.baseline-row td {
+  color: var(--text-muted);
+}
+tr.detail-row:hover {
+  background: none;
+}
+.market-detail {
+  display: grid;
+  gap: 10px;
+  padding: 6px 0 10px;
+}
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
+}
+.answer {
+  display: grid;
+  gap: 3px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+.answer-why {
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  max-height: 260px;
+  overflow: auto;
+}
+
+/* The benchmark setup has four steps; the step bar's default layout is for seven. */
+.stepper-4 ol {
+  grid-template-columns: repeat(4, 1fr);
+}
+.stepper-4 .stepper-track {
+  left: calc(100% / 8);
+  right: calc(100% / 8);
+}
+
+/* Model field with a list to pick from (components/ModelPicker.tsx). */
+.picker {
+  position: relative;
+}
+.picker input {
+  width: 100%;
+}
+.picker-list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 2px);
+  left: 0;
+  min-width: 100%;
+  max-height: 280px;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.picker-option {
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.picker-option.active {
+  background: var(--surface-muted);
+}
+.picker-option.chosen {
+  font-weight: 700;
+}
+.picker-note {
+  padding: 5px 10px;
+  color: var(--text-muted);
+  white-space: normal;
+}
+/* Previous / next under a long table. */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+/* A failure named in a few words; clicking opens the full message (components/ErrorNote.tsx). */
+.error-note {
+  padding: 0;
+  font: inherit;
+  color: var(--neg);
+  background: none;
+  border: none;
+  border-bottom: 1px dotted var(--neg);
+  cursor: pointer;
+}
+.error-note:hover {
+  border-bottom-style: solid;
+}
+button.badge {
+  font-family: inherit;
+  background: none;
+  cursor: pointer;
+}
+.modal.modal-detail {
+  max-width: 640px;
+  border-color: var(--border-strong);
+}
+.error-full {
+  margin: 6px 0 0;
+  padding: 10px 12px;
+  max-height: 45vh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+/* Long words (a URL, a masked key) wrap inside their card instead of pushing it wider. */
+.detail-grid > .card,
+.answer > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* An agent's own page */
+.run-context {
+  margin: 0 0 2px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.filter-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+.filter-row .linkbtn.active {
+  color: var(--accent);
+  text-decoration: underline;
+}
+/* Decisions: three fixed columns, so nothing a row holds can push the table wider. Every
+   cell has two text styles only: the line itself, and a smaller muted line under it. */
+table.decisions {
+  table-layout: fixed;
+}
+table.decisions > tbody > tr > td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+table.decisions > thead > tr > th:nth-child(1) {
+  width: 46%;
+}
+table.decisions > thead > tr > th:nth-child(3) {
+  width: 20%;
+}
+/* Market by market: the column widths come from the page (a <colgroup>), and the fixed
+   layout keeps them there when a row opens. */
+table.markets-table {
+  table-layout: fixed;
+}
+table.markets-table > thead > tr > th,
+table.markets-table > tbody > tr > td {
+  overflow-wrap: anywhere;
+}
+.nowrap {
+  white-space: nowrap;
+}
+/* The open/close arrow sits in its own gutter, so a question that wraps stays on one edge. */
+td.with-arrow,
+table.decisions > thead > tr > th:first-child,
+table.markets-table > thead > tr > th:first-child {
+  position: relative;
+  padding-left: 30px;
+}
+td.with-arrow .row-arrow {
+  position: absolute;
+  left: 10px;
+  color: var(--text-muted);
+}
+/* An open row and its detail read as one block. */
+table.decisions tr.is-open,
+table.decisions tr.is-open + tr.detail-row,
+table.decisions tr.is-open + tr.detail-row:hover {
+  background: var(--surface);
+}
+table.decisions tr.is-open td {
+  border-bottom: none;
+}
+.decision-detail {
+  padding: 2px 0 12px 20px;
+}
+.decision-detail .kv {
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 10px 16px;
+}
+.decision-detail .kv dd {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.decision-detail .kv dd.detail-why {
+  white-space: pre-wrap;
+  max-width: 92ch;
+}
+.decision-detail a {
+  color: inherit;
+  text-decoration: underline;
+}
+.fact-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+.fact-list .cell-sub > * + *::before,
+.detail-links > * + *::before {
+  content: " · ";
+  white-space: pre;
+  text-decoration: none;
+  display: inline-block;
+}
+.raw-reply {
+  margin-top: 12px;
+}
+.raw-reply summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+/* The reply wraps inside the page; it never scrolls sideways. */
+.raw-reply pre {
+  margin-top: 8px;
+  max-height: 360px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+/* Badges in one cell stay on one line with a gap, never stacked edge to edge. */
+.badge-group {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+}
+/* The four numbers span the page, like the summary above them. */
+.grid-stats.four {
+  grid-template-columns: repeat(4, 1fr);
+}
+@media (max-width: 820px) {
+  .grid-stats.four {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
