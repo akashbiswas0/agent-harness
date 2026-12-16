@@ -1378,10 +1378,20 @@ export interface components {
              */
             recheck_points: number | null;
             /**
+             * Max Rechecks Per Market
+             * @default 2
+             */
+            max_rechecks_per_market: number;
+            /**
              * Web Search
              * @default true
              */
             web_search: boolean;
+            /**
+             * Max Searches Per Call
+             * @default 5
+             */
+            max_searches_per_call: number | null;
             /**
              * Spend Cap Usd
              * @default 5
@@ -1580,6 +1590,11 @@ export interface components {
              * @default false
              */
             env_override: boolean;
+            /**
+             * Conflict
+             * @default false
+             */
+            conflict: boolean;
         };
         /**
          * CredentialSettingsRequest

@@ -800,6 +800,8 @@ def run_opening_round(
                 # the contestants spend on a comparison that cannot be made.
                 status, error = "failed", first_market_failure(opening.call_failures)
                 break
+        if status == "watching" and opening.stopped():  # Stop pressed during the last market
+            status = "stopped"
     except Exception as e:  # noqa: BLE001 — recorded on the benchmark, never left as "opening"
         logger.exception("benchmark %s: opening round failed", benchmark_id)
         status, error = "failed", f"{type(e).__name__}: {e}"[:1000]

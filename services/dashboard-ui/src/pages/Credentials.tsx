@@ -109,6 +109,13 @@ function SettingField({
           </span>
         ) : null}
       </label>
+      {r.conflict ? (
+        <div className="warn-text" role="alert">
+          {r.name === "ALLOW_MAINNET"
+            ? "Off: .env or the shell and this page disagree. Mainnet trading stays off until they match."
+            : "Not in use: .env or the shell has a different key from the one saved here. Make them match."}
+        </div>
+      ) : null}
       {choices ? (
         <select value={value} onChange={(e) => onChange(r.name, e.target.value)}>
           <option value="">{current ? `unchanged (${current})` : "unchanged (not set)"}</option>

@@ -325,3 +325,27 @@ def test_the_paper_book_is_rebuilt_from_filled_bets(tmp_path):
     book = replay_portfolio(150.0, store.forecasts(bid, a_id))
     assert book.cash == pytest.approx(110.0)
     assert book.position_shares(addr(1), 0) == pytest.approx(100.0)
+
+
+def test_stop_pressed_during_the_last_market_stops_the_benchmark(tmp_path):
+    import threading
+
+    db_path, repo, store, sidecar, bid = make_benchmark(tmp_path, MARKETS)
+    stop = threading.Event()
+
+    def press_stop_on_the_last_market(address, prompt):
+        if address == addr(3):
+            stop.set()
+        return reply([0.5, 0.5])
+
+    llms = {"A": ScriptedLLM(press_stop_on_the_last_market), "B": ScriptedLLM(hold_everything())}
+    status = run_opening_round(
+        bid, repo=repo, live=sidecar, db_path=db_path,
+        llm_for=lambda contestant, config: llms[contestant.label], stop_event=stop,
+    )
+
+    assert status == "stopped"
+    bench = store.get_benchmark(bid)
+    assert bench.status == "stopped" and bench.ended_at is not None and bench.opened_at is None
+    with Session(repo.engine) as s:
+        assert {r.status for r in s.exec(select(Run)).all()} == {"stopped"}

@@ -2,6 +2,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Query
 
+from harness.aggregation import is_benchmark_run
 from harness.api.deps import Settings, get_repo, get_settings
 from harness.api.position_books import build_position_books
 from harness.api.schemas import (
@@ -216,5 +217,9 @@ def position_books(
 
 @router.get("/live/runs", response_model=list[RunSummary])
 def live_runs(repo: Repository = Depends(get_repo)) -> list[RunSummary]:
-    """Currently-running agents (status == 'running')."""
-    return [RunSummary.from_run(r) for r in repo.list_runs() if r.status == "running"]
+    """Currently-running Trade agents (status == 'running'). Benchmark contestants are shown
+    and stopped on their benchmark's page."""
+    return [
+        RunSummary.from_run(r) for r in repo.list_runs()
+        if r.status == "running" and not is_benchmark_run(r)
+    ]

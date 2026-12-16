@@ -3422,10 +3422,31 @@
             "title": "Recheck Points",
             "default": 0.1
           },
+          "max_rechecks_per_market": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Max Rechecks Per Market",
+            "default": 2
+          },
           "web_search": {
             "type": "boolean",
             "title": "Web Search",
             "default": true
+          },
+          "max_searches_per_call": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Searches Per Call",
+            "default": 5
           },
           "spend_cap_usd": {
             "type": "number",
@@ -3940,6 +3961,11 @@
           "env_override": {
             "type": "boolean",
             "title": "Env Override",
+            "default": false
+          },
+          "conflict": {
+            "type": "boolean",
+            "title": "Conflict",
             "default": false
           }
         },

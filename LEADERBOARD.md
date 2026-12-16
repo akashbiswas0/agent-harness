@@ -40,7 +40,9 @@ Open the URL. The page reads `GET /api/competition/status` and shows you exactly
    write-only from the browser's side: they're POSTed, the server persists them to
    `data/credentials.json` (0600, git-ignored) and sets `os.environ`, and the fields render empty on
    reopen. A key saved here is used from then on, also after a restart; `.env` and the shell
-   supply only the names nobody has saved here.
+   supply only the names nobody has saved here. The exceptions are `ALLOW_MAINNET` and the two
+   wallet private keys: if `.env` and the dashboard disagree on one of them, mainnet trading is
+   off (or that wallet is unset) until they match, and the Credentials page says so.
 2. **Roster** — first pick the **fleet-wide settings** (one "Competition settings" card): the
    **network** (`testnet`/`mainnet`) and **starting capital** that apply to *every* agent, so the race
    is a fair, single-chain comparison. Then add agents and, per agent, pick a model, an archetype

@@ -345,9 +345,11 @@ def start_benchmark(
                 logger.exception("benchmark %s: could not record the failure", benchmark_id)
         finally:
             client.close()
-            repo.engine.dispose()
             with _LOCK:
                 _STOPS.pop(benchmark_id, None)
+            if stop.is_set():  # Stop pressed after the round's own last check
+                _stop_if_watching(BenchmarkStore(repo.engine), benchmark_id)
+            repo.engine.dispose()
 
     thread = threading.Thread(target=_work, name=f"benchmark-{benchmark_id[:8]}", daemon=True)
     with _LOCK:
@@ -386,13 +388,19 @@ def stop_benchmark(benchmark_id: str, store: BenchmarkStore = Depends(get_store)
     """Stop a benchmark. During the opening round it stops before the next market; after
     it, the benchmark simply stops waiting for results."""
     bench = _get_benchmark(store, benchmark_id)
-    with _LOCK:
+    with _LOCK:  # set under the lock, so the worker either sees it or has already let go
         stop = _STOPS.get(benchmark_id)
-    if stop is not None:
-        stop.set()
-    elif bench.status in ("created", "opening", "watching"):
+        if stop is not None:
+            stop.set()
+    if stop is None and bench.status in ("created", "opening", "watching"):
         store.update_benchmark(benchmark_id, status="stopped", ended_at=datetime.now(timezone.utc))
     return _benchmark_view(store, _get_benchmark(store, benchmark_id))
+
+
+def _stop_if_watching(store: BenchmarkStore, benchmark_id: str) -> None:
+    bench = store.get_benchmark(benchmark_id)
+    if bench is not None and bench.status == "watching":
+        store.update_benchmark(benchmark_id, status="stopped", ended_at=datetime.now(timezone.utc))
 
 
 @router.post("/{benchmark_id}/results/check", dependencies=[Depends(require_auth)])
@@ -419,13 +427,16 @@ def fail_interrupted(db_path: str) -> int:
     try:
         store = BenchmarkStore(repo.engine)
         stale = [b for b in store.list_benchmarks() if b.status in ("created", "opening")]
+        error = "interrupted: the dashboard stopped during the opening round"
         for b in stale:
             store.update_benchmark(
-                b.benchmark_id,
-                status="failed",
-                error="interrupted: the dashboard stopped during the opening round",
-                ended_at=datetime.now(timezone.utc),
+                b.benchmark_id, status="failed", error=error, ended_at=datetime.now(timezone.utc)
             )
+            # The Trade side's orphan clean-up skips benchmark runs, so end them here.
+            for c in store.contestants(b.benchmark_id):
+                run = store.contestant_run(c.contestant_id)
+                if run is not None and repo.get_run_status(run[0]) == "running":
+                    repo.finalize_run(run[0], "failed", error=error)
         return len(stale)
     finally:
         repo.engine.dispose()

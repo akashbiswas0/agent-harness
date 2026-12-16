@@ -17,6 +17,9 @@ load_into_environ finds nothing, unless a test overrides it (the credential test
 @pytest.fixture(autouse=True)
 def _isolate_credentials_store(tmp_path, monkeypatch):
     monkeypatch.setattr(credentials, "store_path", lambda: tmp_path / "credentials.json")
+    # What one test's startup recorded about .env must not refuse another test's save.
+    monkeypatch.setattr(credentials, "_ENV_GUARDED", {})
+    monkeypatch.setattr(credentials, "_CONFLICTS", set())
     # Keep TestClient lifespan from starting the dashboard settle daemon (hits sidecar).
     monkeypatch.setenv("DASHBOARD_SETTLE_LOOP", "0")
 

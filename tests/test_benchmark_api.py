@@ -447,3 +447,42 @@ def test_the_sidecar_must_be_up_to_generate_or_start(tmp_path):
     client = TestClient(app)
     r = client.post("/api/benchmarks/snapshots", json={"count": 5})
     assert r.status_code == 409 and r.headers["X-Error-Code"] == "sidecar_down"
+
+
+def _benchmark_mid_opening_round(tmp_path):
+    """A benchmark whose opening round is under way: its contestants' runs are `running`."""
+    from harness.benchmark.rounds import build_states
+
+    db_path, repo, store, sidecar, bid = make_benchmark(tmp_path, MARKETS[:5])
+    store.update_benchmark(bid, status="opening")
+    states = build_states(
+        store.get_benchmark(bid), repo=repo, store=store,
+        market_ids=[r.market_address for r in store.snapshot_markets(store.get_benchmark(bid).snapshot_id)],
+        db_path=db_path, llm_for=lambda c, cfg: ScriptedLLM(hold_everything()),
+    )
+    return db_path, repo, bid, [s.run_id for s in states]
+
+
+def test_trade_live_controls_leave_a_running_benchmark_alone(tmp_path):
+    # Start the app first: at startup it fails any opening round an earlier process left.
+    client = TestClient(create_app(
+        db_path=str(tmp_path / "bench.db"), configs_dir=str(tmp_path / "ui"),
+        sidecar_base_url="http://127.0.0.1:59999", dist_dir=None, enable_settle_loop=False,
+    ))
+    db_path, repo, _bid, run_ids = _benchmark_mid_opening_round(tmp_path)
+    assert db_path == str(tmp_path / "bench.db")
+    assert client.get("/api/live/runs").json() == []
+    r = client.post(f"/api/runs/{run_ids[0]}/stop")
+    assert r.status_code == 409 and "benchmark" in r.json()["detail"]
+    client.post("/api/jobs/stop-all")
+    assert {repo.get_run_status(rid) for rid in run_ids} == {"running"}
+    repo.engine.dispose()
+
+
+def test_a_restart_ends_the_runs_of_an_interrupted_opening_round(tmp_path):
+    db_path, repo, _bid, run_ids = _benchmark_mid_opening_round(tmp_path)
+    repo.engine.dispose()
+    assert benchmark_router.fail_interrupted(db_path) == 1
+    repo = Repository.from_sqlite(db_path)
+    assert {repo.get_run_status(rid) for rid in run_ids} == {"failed"}
+    repo.engine.dispose()

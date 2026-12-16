@@ -641,6 +641,7 @@ class CredentialSetting(BaseModel):
     set: bool
     value: Optional[str] = None          # masked for secrets; None when unset
     env_override: bool = False           # comes from .env / the shell; nothing saved in the dashboard
+    conflict: bool = False               # real-money setting where .env and the dashboard disagree
 
 
 class CredentialSettingsRequest(BaseModel):
