@@ -35,3 +35,7 @@ data/credentials.json   # dashboard-set wallet/API keys (also covered by data/, 
 
 # guide assistant context is a runtime asset the dashboard API loads, not scratch notes
 !harness/api/guide_context.md
+
+# Bazel: output symlinks and the bazelisk bootstrap dir, both created by ./bazelw
+/bazel-*
+/tmp/
