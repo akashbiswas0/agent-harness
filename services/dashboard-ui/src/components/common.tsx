@@ -95,7 +95,7 @@ export function StatCard({
   tone,
   small,
 }: {
-  label: string;
+  label: ReactNode;
   value: ReactNode;
   hint?: string;
   tone?: "pos" | "neg" | "";

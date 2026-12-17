@@ -137,6 +137,30 @@ def test_preflight_unreachable_is_not_ok_but_distinct(client, monkeypatch):
     assert body["ok"] is False and body["status"] == "unreachable"
 
 
+def test_preflight_opens_when_the_other_network_works(client, monkeypatch):
+    # A rejected testnet key locked the whole dashboard for a person who only uses mainnet.
+    verdicts = {
+        "testnet": PreflightOutcome("invalid", "the Delphi API rejected the key (401)"),
+        "mainnet": PreflightOutcome("ok", "accepted"),
+    }
+    monkeypatch.setattr("harness.api.routers.live.check_credentials", lambda net: verdicts[net])
+    monkeypatch.setenv("DELPHI_NETWORK", "testnet")
+    body = client.get("/api/preflight").json()
+    assert body["ok"] is True and body["status"] == "ok" and body["network"] == "mainnet"
+    assert "401" in body["detail"]  # the rejected key is still reported
+
+
+def test_preflight_stays_shut_when_no_network_works(client, monkeypatch):
+    verdicts = {
+        "testnet": PreflightOutcome("invalid", "rejected (401)"),
+        "mainnet": PreflightOutcome("not_configured", "no key"),
+    }
+    monkeypatch.setattr("harness.api.routers.live.check_credentials", lambda net: verdicts[net])
+    monkeypatch.setenv("DELPHI_NETWORK", "testnet")
+    body = client.get("/api/preflight").json()
+    assert body["ok"] is False and body["status"] == "invalid" and body["network"] == "testnet"
+
+
 def test_preflight_falls_back_to_env_network_when_sidecar_down(client, monkeypatch):
     # sidecar is down (DOWN_SIDECAR) -> network resolves from DELPHI_NETWORK env.
     seen = {}

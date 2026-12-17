@@ -7,6 +7,7 @@ from harness.llm.openrouter_client import (
     DEFAULT_MAX_RETRIES,
     OpenRouterClient,
     list_openrouter_models,
+    list_openrouter_prices,
 )
 
 """
@@ -168,3 +169,47 @@ def test_list_models_falls_back_to_empty(monkeypatch, outcome):
 
     monkeypatch.setattr(httpx, "get", fake_get)
     assert list_openrouter_models() == []
+
+
+def _models_response(url, data):
+    return httpx.Response(200, json={"data": data}, request=httpx.Request("GET", url))
+
+
+def test_list_prices_reads_token_and_search_prices(monkeypatch):
+    from harness.llm import openrouter_client
+
+    calls = []
+
+    def fake_get(url, timeout, headers=None):
+        calls.append(url)
+        return _models_response(url, [
+            {"id": "lab/a", "pricing": {"prompt": "0.000002", "completion": "0.00001", "web_search": "0.01"}},
+            {"id": "lab/b", "pricing": {"prompt": "0.00000015", "completion": "0.0000006"}},
+            {"id": "lab/router", "pricing": {"prompt": "-1", "completion": "-1"}},  # no fixed price
+            {"id": "lab/broken", "pricing": {"prompt": "n/a"}},
+            {"id": "lab/none"},
+        ])
+
+    monkeypatch.setattr(httpx, "get", fake_get)
+    monkeypatch.setattr(openrouter_client, "_price_cache", {"until": 0.0, "prices": {}})
+    prices = list_openrouter_prices()
+    assert prices == {
+        "lab/a": {"prompt": 0.000002, "completion": 0.00001, "web_search": 0.01},
+        "lab/b": {"prompt": 0.00000015, "completion": 0.0000006},
+    }
+    assert list_openrouter_prices() == prices and len(calls) == 1  # kept, not fetched again
+
+
+def test_list_prices_keeps_the_last_good_list_when_openrouter_is_down(monkeypatch):
+    from harness.llm import openrouter_client
+
+    def down(url, timeout, headers=None):
+        raise httpx.ConnectError("down")
+
+    monkeypatch.setattr(httpx, "get", down)
+    monkeypatch.setattr(openrouter_client, "_price_cache", {"until": 0.0, "prices": {}})
+    assert list_openrouter_prices() == {}
+
+    known = {"lab/a": {"prompt": 0.000002, "completion": 0.00001}}
+    monkeypatch.setattr(openrouter_client, "_price_cache", {"until": 0.0, "prices": known})
+    assert list_openrouter_prices() == known

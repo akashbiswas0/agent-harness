@@ -1,7 +1,7 @@
 from typing import Any
 
 from harness.scaffolds.base import (
-    DECISION_JSON_CONTRACT,
+    COMMON_ENDING,
     Prompt,
     Scaffold,
     register,
@@ -33,7 +33,7 @@ strong, defensible edge. Your method is the OUTSIDE VIEW first:
 - Re-evaluate holdings: SELL when your base-rate thesis no longer supports the position (no shorting).
 - Never exceed the stated budget or max trade size. Size conservatively. One action per step.
 
-{DECISION_JSON_CONTRACT}"""
+{COMMON_ENDING}"""
 
 
 @register("research_value")

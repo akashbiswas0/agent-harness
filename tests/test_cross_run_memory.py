@@ -1,7 +1,6 @@
 """Cross-run memory (#51): seed a new agent from another agent's journal, drain a large
 reflection backlog, and read the with/without-journal comparison from the CLI."""
 
-import json
 from pathlib import Path
 
 from harness import cli, reflection, runner
@@ -199,38 +198,3 @@ def test_cli_reflect_with_no_settled_trades(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "nothing new to learn from" in out and "still queued" not in out
     assert not Path(cfg.memory.journal_path).exists()
-
-
-# reading the experiment
-def test_cli_shadow_with_no_comparisons(tmp_path, capsys):
-    db = tmp_path / "harness.db"
-    Repository.from_sqlite(str(db)).engine.dispose()
-    assert cli.main(["shadow", "--agent", "nobody", "--db", str(db)]) == 0
-    assert "no compared decisions" in capsys.readouterr().out
-
-    assert cli.main(["shadow", "--agent", "nobody", "--db", str(db), "--json"]) == 0
-    assert json.loads(capsys.readouterr().out)["compared"] == 0
-
-
-def test_cli_shadow_missing_db(tmp_path, capsys):
-    assert cli.main(["shadow", "--agent", "a", "--db", str(tmp_path / "none.db")]) != 0
-
-
-def test_cli_shadow_prints_the_comparison(tmp_path, capsys):
-    from tests.test_shadow import _run_with_recorded_shadow, _shadow_cfg
-
-    cfg = _shadow_cfg(tmp_path)
-    db = tmp_path / "harness.db"
-    repo = Repository.from_sqlite(str(db))
-    _run_with_recorded_shadow(cfg, repo)
-    trade = repo.get_agent_trades(cfg.agent.name, status="filled")[0]
-    repo.update_trade_settlement(
-        trade.trade_id, market_settled=True, winning_outcome_idx=0, won=True, payout_usdc=10.0
-    )
-    repo.engine.dispose()
-
-    assert cli.main(["shadow", "--agent", cfg.agent.name, "--db", str(db)]) == 0
-    out = capsys.readouterr().out
-    assert "decisions compared: 1" in out and "only with journal 1" in out
-    assert "1 resolved decision(s)" in out and "without +0.00 USDC" in out
-    assert "Brier on 1 paired estimate(s)" in out

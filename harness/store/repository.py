@@ -556,21 +556,6 @@ class Repository:
             ).one()
             return int(reflected), int(waiting)
 
-    def shadow_steps(self, agent_name: str, *, limit: int = 2000) -> list[Step]:
-        """The agent's newest steps that recorded a no-journal shadow decision."""
-        with Session(self.engine) as s:
-            stmt = (
-                select(Step)
-                .join(Run, Step.run_id == Run.run_id)
-                .where(Run.agent_name == agent_name)
-                .where(
-                    func.json_extract(Step.action_params_json, "$.shadow_without_journal").is_not(None)
-                )
-                .order_by(Step.step_id.desc())
-                .limit(limit)
-            )
-            return list(s.exec(stmt).all())
-
     def trade_decision_steps(self, agent_name: str, *, limit: int = 5000) -> list[Step]:
         """The agent's newest buy/sell decisions, oldest first."""
         with Session(self.engine) as s:

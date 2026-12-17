@@ -134,7 +134,7 @@ export function Library() {
       {list.data && configs.length === 0 ? (
         <div className="card muted">
           No saved configs in <span className="mono">{resolvedDir}</span>. Save one from{" "}
-          <Link to="/configure">Configure &amp; Launch</Link>.
+          <Link to="/configure">New agent</Link>.
         </div>
       ) : null}
 

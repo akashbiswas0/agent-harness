@@ -1,5 +1,6 @@
 from harness.scaffolds.base import REGISTRY, Prompt, Scaffold, get_scaffold, register
 
+from harness.scaffolds import default  # noqa: E402,F401
 from harness.scaffolds import baseline  # noqa: E402,F401
 from harness.scaffolds import single_market_analyst  # noqa: E402,F401
 from harness.scaffolds import research_value  # noqa: E402,F401

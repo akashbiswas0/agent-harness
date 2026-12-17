@@ -147,7 +147,7 @@ export function ActivityFeed({
   } else {
     emptyState = (
       <>
-        No agents are running. Launch one from Configure &amp; Launch — its completed decisions
+        No agents are running. Set one up under New agent — its completed decisions
         and trades will stream here.
       </>
     );

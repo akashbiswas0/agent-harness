@@ -1,7 +1,7 @@
 from typing import Any
 
 from harness.scaffolds.base import (
-    DECISION_JSON_CONTRACT,
+    COMMON_ENDING,
     Prompt,
     Scaffold,
     register,
@@ -13,7 +13,7 @@ from harness.scaffolds.base import (
     render_web_search_block,
 )
 
-"""Archetype: baseline trader.
+"""Archetype: active trader (named "base" until the neutral `default` was added).
 
 The starting point for measuring whether the harness can produce a trade book
 and a P&L signal at all. Minimal strategy seatbelts: low edge bar, bias toward
@@ -37,10 +37,10 @@ Rules:
 - HOLD only when nothing clears the threshold and no held position needs exiting.
 - Never exceed the stated budget or max trade size. No shorting. One action per step.
 
-{DECISION_JSON_CONTRACT}"""
+{COMMON_ENDING}"""
 
 
-@register("base")
+@register("active_trader")
 class BaseTrader(Scaffold):
     summary = (
         "Starting trader. Low edge bar; prefers taking a clear opportunity over holding "

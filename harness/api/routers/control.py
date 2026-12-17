@@ -4,6 +4,7 @@ import sys
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Optional
 
 import yaml
@@ -12,6 +13,7 @@ from pydantic import ValidationError
 from sqlmodel import Session, select
 
 from harness import batch, daemon, reflection, runner, watcher
+from harness.aggregation import is_benchmark_run
 from harness.api import credentials, jobs, sidecar
 from harness.api.deps import Settings, get_settings, require_auth
 from harness.api.schemas import (
@@ -789,8 +791,8 @@ def _finalize_orphaned_runs(
     repo = Repository.from_sqlite(settings.db_path)
     try:
         for run in repo.list_runs():
-            if run.status != "running":
-                continue
+            if run.status != "running" or is_benchmark_run(run):
+                continue  # a benchmark's own thread, or its startup clean-up, ends its runs
             if _find_alive_job_for_run(run.run_id, run.agent_name, run.started_at) is not None:
                 continue  # a live job owns it — its thread finalizes the row itself
             if started_after is not None and _as_utc(run.started_at) < started_after:
@@ -937,6 +939,11 @@ def stop_run(run_id: str, settings: Settings = Depends(get_settings)) -> StopRun
             raise HTTPException(status_code=404, detail=f"no such run: {run_id}") from None
         run = traj["run"]
         agent_name = run.get("agent_name")
+        if is_benchmark_run(SimpleNamespace(**run)):
+            raise HTTPException(
+                status_code=409,
+                detail="this run belongs to a benchmark; stop it from the benchmark's page",
+            )
 
         job = _find_alive_job_for_run(run_id, agent_name, run.get("started_at"))
         if job is not None:

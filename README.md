@@ -130,8 +130,11 @@ per-search value, `web_search_max_calls_per_step` 1-5 (default 2), `watch.max_cy
 with a 422. A config file already on disk is moved inside them when it is loaded, and each
 change is printed as a `config notice`.
 
-Web search (#105): a model call that makes more searches than
-`web_search_max_calls_per_step` turns search off for the rest of the evaluation. A
+Web search (#105): `web_search_max_calls_per_step` is sent to the provider with each call
+(OpenRouter's `max_uses`), which Anthropic's search and OpenRouter's own engines enforce.
+Another provider's built-in search may ignore it, so the harness also counts afterwards: a
+model call that makes more searches than the limit turns search off for the rest of the
+evaluation. A benchmark sets its own limit, shared by its contestants. A
 position-review wake does not search unless `model.web_search_on_position_review` is true.
 Evidence the agent recorded in the last 6 hours is shown to it again, and no search is
 offered while every market it could act on still has the price it had when it was researched.
@@ -182,7 +185,6 @@ Mainnet is **fail-closed** — a real-money trade needs *all* of: the mainnet cr
 | `harness report --by-config [--db <path>]` | summarize stored runs grouped by config (trades, win-rate, P&L) |
 | `harness watch --config <yaml>` | run **continuously** as a background daemon (see below); `--stop` / `--status` to manage it |
 | `harness reflect --config <yaml> [--max-passes N]` | settle past trades (won/lost) and curate the agent's learning journal (see Memory below) |
-| `harness shadow --agent <name> [--db <path>] [--json]` | with-journal vs without-journal decisions for one agent (see Memory below) |
 | `harness trajectory <run_id> [--json] [--db <path>]` | print/emit the reassembled trajectory |
 | `harness export --run-id <id> --out <file> [--db <path>]` | write a JSONL export (one record per step) |
 | `harness doctor [--config <yaml>]` | check env presence + sidecar `/health` + funding |
@@ -238,8 +240,8 @@ Earlier versions could ask every decision a second time without the journal
 (`memory.shadow_without_journal`), plus a third "noise" answer on some steps. That made up
 to three model calls per step and its results were not usable, so the runner no longer makes
 those calls and a config that turns the setting on is refused (a saved file is loaded with
-it turned off and a notice). Runs that recorded a comparison can still be read with
-`harness shadow --agent <name> --db <db>` and on the run page.
+it turned off and a notice). The command and run-page section that displayed old
+comparisons have been removed; the recorded steps are still in the database.
 
 ## Parallel agents
 
@@ -294,7 +296,7 @@ Scaffolds register by name in a registry (`harness/scaffolds/base.py`), so the r
 
 Emit `estimates` in your prompt's JSON contract to get Brier/calibration for free.
 
-A personality that only needs different instructions can be created from **Configure & Launch** (New archetype): a name, a short summary, the system prompt, and a default edge bar. Those are saved as YAML under `data/archetypes/` (git-ignored) and show up in the same dropdown. Markets, size, paper versus live, and web search stay on the launch form. The harness still appends the shared buy/sell/hold JSON contract and still enforces risk limits — a saved prompt cannot change the decision schema or skip the gate. Picking an archetype copies its default edge into the launch form; that field can still be overridden for one agent. A real strategy change (different market selection, a different action shape) is still a Python scaffold, as above.
+A personality that only needs different instructions can be created from **Configure & Launch** (New archetype): a name, a short summary, the system prompt, and a default edge bar. Those are saved as YAML under `data/archetypes/` (git-ignored) and show up in the same dropdown. Markets, size, paper versus live, and web search stay on the launch form. The harness still appends its shared fact-checking rules and the buy/sell/hold JSON contract, and still enforces risk limits — a saved prompt cannot change the decision schema or skip the gate. Picking an archetype copies its default edge into the launch form; that field can still be overridden for one agent. A real strategy change (different market selection, a different action shape) is still a Python scaffold, as above.
 
 ## Testing
 

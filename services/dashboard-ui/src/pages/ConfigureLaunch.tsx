@@ -47,8 +47,8 @@ export function ConfigureLaunch() {
       archetypes.reload();
     },
     onDeleted: () => {
-      set("archetype", "base");
-      set("edgeThreshold", archetypes.data?.edge_defaults?.base ?? 0.03);
+      set("archetype", "default");
+      set("edgeThreshold", archetypes.data?.edge_defaults?.default ?? 0.05);
       archetypes.reload();
     },
   });
@@ -333,7 +333,7 @@ export function ConfigureLaunch() {
 
   return (
     <div>
-      <h1>Configure &amp; Launch</h1>
+      <h1>New agent</h1>
       <p className="subtitle">
         Build an agent step by step, then review and launch it, or save it to the library. Click
         any step to jump to it.

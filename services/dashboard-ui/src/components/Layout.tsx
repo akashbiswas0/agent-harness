@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { api } from "../api";
 import { useAsync } from "../hooks";
 import { GuideChat } from "./GuideChat";
@@ -7,6 +7,15 @@ import { GuideChat } from "./GuideChat";
 const linkClass = ({ isActive }: { isActive: boolean }) => (isActive ? "active" : "");
 
 type Theme = "dark" | "light";
+
+// The pages that belong to Trade. They share a second row of links under the top bar.
+const TRADE_PAGES: Array<[string, string]> = [
+  ["/trade", "Agents"],
+  ["/configure", "New agent"],
+  ["/live", "Live: sidecar and positions"],
+  ["/library", "Saved setups"],
+  ["/history", "All runs"],
+];
 
 // Always-visible liveness signal: a continuous agent reads "running" while it's
 // evaluating and "idle" while sleeping between wakes — so it never looks dead.
@@ -18,7 +27,7 @@ function RunningIndicator() {
   const idle = js.filter((j) => j.status === "idle").length + (watch.data?.running ? 1 : 0);
   if (!running && !idle) return null;
   return (
-    <Link to="/live" className="status-pills" title="Agents currently up (running or idle) — open Live">
+    <Link to="/live" className="status-pills" title="Agents currently up (running or idle). Opens Live.">
       {running ? (
         <span className="status-pill run">
           <span className="live-dot" />
@@ -45,6 +54,8 @@ export function Layout() {
   // The brand chip mirrors the chain the sidecar is actually on (red on mainnet).
   const nets = useAsync(() => api.sidecarNetworks(), [], 8000, "sidecar:networks");
   const net = nets.data?.current_network ?? null;
+  const { pathname } = useLocation();
+  const inTrade = TRADE_PAGES.some(([to]) => pathname === to || pathname.startsWith(`${to}/`));
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
@@ -66,22 +77,16 @@ export function Layout() {
         </div>
         <nav className="nav">
           <NavLink to="/" end className={linkClass}>
-            Fleet
+            Home
           </NavLink>
-          <NavLink to="/live" className={linkClass}>
-            Live
+          <NavLink to="/benchmarks" className={linkClass}>
+            Benchmark
           </NavLink>
-          <NavLink to="/configure" className={linkClass}>
-            Configure &amp; Launch
-          </NavLink>
-          <NavLink to="/library" className={linkClass}>
-            Library
-          </NavLink>
-          <NavLink to="/history" className={linkClass}>
-            History
+          <NavLink to="/trade" className={() => (inTrade ? "active" : "")}>
+            Trade
           </NavLink>
           <NavLink to="/credentials" className={linkClass}>
-            Credentials
+            Settings
           </NavLink>
         </nav>
         <RunningIndicator />
@@ -94,6 +99,15 @@ export function Layout() {
           {theme === "dark" ? "◐ Light" : "◑ Dark"}
         </button>
       </header>
+      {inTrade ? (
+        <nav className="subnav" aria-label="Trade pages">
+          {TRADE_PAGES.map(([to, label]) => (
+            <NavLink key={to} to={to} className={linkClass}>
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+      ) : null}
       <main className="content">
         <Outlet />
       </main>

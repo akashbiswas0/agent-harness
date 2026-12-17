@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { api } from "../../api";
 import { Loading } from "../../components/common";
+import { ModelPicker } from "../../components/ModelPicker";
 import { useAsync } from "../../hooks";
 import type { ArchetypesResponse } from "../../types";
 import { CheckboxLabel, FieldHint, MoreOptions, NumberField } from "./fields";
@@ -47,7 +48,7 @@ export function AgentStep({
           <label>Agent name</label>
           <input value={f.name} onChange={(e) => set("name", e.target.value)} />
           <FieldHint>
-            Shown on the Fleet and Live pages. Runs with the same name share history, settled
+            Shown on the Trade and Live pages. Runs with the same name share history, settled
             P&amp;L and (if memory is on) one journal.
           </FieldHint>
         </div>
@@ -510,17 +511,12 @@ export function ModelStep({ f, set, b = FALLBACK_BOUNDS }: StepProps) {
       <div className="form-grid">
         <div className="field">
           <label>Model (blank → server default)</label>
-          <input
-            list="provider-models"
+          <ModelPicker
+            models={models.data ?? []}
             value={f.model}
             placeholder="e.g. anthropic/claude-sonnet-5"
-            onChange={(e) => set("model", e.target.value)}
+            onChange={(model) => set("model", model)}
           />
-          <datalist id="provider-models">
-            {(models.data ?? []).map((m) => (
-              <option key={m} value={m} />
-            ))}
-          </datalist>
           <FieldHint>
             OpenRouter model id: pick from the list or type any id. Blank uses the server's
             OPENROUTER_MODEL.

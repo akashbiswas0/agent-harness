@@ -3,11 +3,16 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from harness import learning, reflection, shadow
+from harness import learning, reflection
 from harness.config import MemoryCfg
 from harness.learning import LearningSummary
-from harness.shadow import ShadowSummary
-from harness.aggregation import ConfigSummary, history_for_config, summarize_by_config, with_reasoning
+from harness.aggregation import (
+    ConfigSummary,
+    history_for_config,
+    is_benchmark_run,
+    summarize_by_config,
+    with_reasoning,
+)
 from harness.api.deps import Settings, get_repo, get_settings
 from harness.api.schemas import (
     ActivityEvent,
@@ -21,6 +26,7 @@ from harness.metrics import RunMetrics, compute_run_metrics
 from harness.settlement import as_utc
 from harness.store.models import iso_utc
 from harness.store.repository import Repository
+from harness.scaffolds.base import current_name
 
 """
 Read-only views, served PURELY from the SQLite store
@@ -69,12 +75,6 @@ def config_history(
         ],
         step_count=payload["step_count"],
     )
-
-
-@router.get("/agents/{agent_name}/shadow", response_model=ShadowSummary)
-def agent_shadow(agent_name: str, repo: Repository = Depends(get_repo)) -> ShadowSummary:
-    """With-journal vs without-journal decisions on the same observations."""
-    return shadow.summarize(repo, agent_name)
 
 
 def _agent_memory(agent_name: str, repo: Repository, settings: Settings) -> tuple[dict, str]:
@@ -129,7 +129,7 @@ def agent_journal(
 
 @router.get("/runs", response_model=list[RunSummary])
 def runs(repo: Repository = Depends(get_repo)) -> list[RunSummary]:
-    return [RunSummary.from_run(r) for r in repo.list_runs()]
+    return [RunSummary.from_run(r) for r in repo.list_runs() if not is_benchmark_run(r)]
 
 
 @router.get("/activity", response_model=list[ActivityEvent])
@@ -181,6 +181,8 @@ def trajectory(run_id: str, repo: Repository = Depends(get_repo)) -> dict:
     except KeyError:
         raise HTTPException(status_code=404, detail=f"no such run: {run_id}") from None
     with_reasoning(traj["trades"], traj["steps"])
+    if isinstance(traj.get("run"), dict) and traj["run"].get("archetype"):
+        traj["run"]["archetype"] = current_name(traj["run"]["archetype"])
     return traj
 
 

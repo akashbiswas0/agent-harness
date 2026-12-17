@@ -18,9 +18,15 @@ spawn reads them by name, exactly as if they'd come from `.env`) and persist the
 git-ignored `data/credentials.json` (mode 0600). The sidecar still reads its own creds from
 its injected env — `/sidecar/start` carries only the network label + booleans, unchanged.
 
-Precedence: at startup `load_into_environ()` only fills names that aren't already set, so a
-real exported env / `uv run --env-file .env` always wins — existing setups behave as before
-and this store is a fallback / UI-set source, never a hijack.
+Precedence: a value saved in the dashboard is the one the dashboard uses, now and after a
+restart. `.env` and the shell supply only the names nobody has saved here. The other order
+(`.env` first) made the setup screen loop: a key saved there was replaced by the `.env` one
+at the next start, so a rejected key in `.env` brought the screen back every time.
+
+The real-money settings in `_GUARDED` are the exception: when the dashboard and the
+environment disagree, neither wins. ALLOW_MAINNET becomes "0", and a wallet key is dropped so
+that network reads as unconfigured, until the two sources agree. Otherwise an old "allow" or
+an old key saved here would silently beat the `.env` the operator just edited.
 """
 
 # Every env-level setting the Credentials page manages: name -> (group, label, kind). The names
@@ -44,10 +50,15 @@ ENV_NAMES = tuple(SETTINGS)
 _SECRET_KINDS = ("secret", "wallet_key")
 _ADDRESS_RE = re.compile(r"0[xX][0-9a-fA-F]{40}\Z")
 
-# Names that were already in the real env (exported / `--env-file .env`) when the store loaded.
-# A dashboard save still takes effect immediately, but those sources win again on restart, so
-# the Credentials page flags them.
+# Names whose value comes from the real env (exported / `--env-file .env`) because nothing is
+# saved for them in the dashboard. The Credentials page marks them "from .env".
 _EXTERNAL: set[str] = set()
+
+_GUARDED = ("ALLOW_MAINNET", "MAINNET_WALLET_PRIVATE_KEY", "TESTNET_WALLET_PRIVATE_KEY")
+# The guarded values the environment gave at startup, and the guarded names where that value
+# and the saved one disagree (so the safe value is in force and the Credentials page says so).
+_ENV_GUARDED: dict[str, str] = {}
+_CONFLICTS: set[str] = set()
 
 # 64 hex chars, with an OPTIONAL 0x prefix — a raw private key is just 32 bytes; the prefix is
 # conventional and the SDK accepts the key either way (MetaMask exports it without 0x). We only
@@ -74,17 +85,57 @@ def read_store() -> dict[str, str]:
     return {k: str(v) for k, v in data.items() if k in ENV_NAMES and v is not None}
 
 
-def load_into_environ(*, override: bool = False) -> None:
-    """Populate os.environ from the persisted store. With override=False (default) only fills
-    names not already set, so an existing `.env`/exported env wins (backward compatible)."""
-    _EXTERNAL.update(n for n in ENV_NAMES if os.environ.get(n))
-    for name, val in read_store().items():
-        if not val:
-            continue
-        if override:
-            os.environ[name] = val
-        else:
-            os.environ.setdefault(name, val)
+def _same(name: str, a: str, b: str) -> bool:
+    """Whether two values of `name` mean the same thing. A wallet key with and without 0x, or in
+    another letter case, is the same key."""
+    if SETTINGS[name][2] == "wallet_key":
+        a, b = (v.strip().lower().removeprefix("0x") for v in (a, b))
+    return a.strip() == b.strip()
+
+
+def _apply_safe_value(name: str) -> None:
+    if name == "ALLOW_MAINNET":
+        os.environ[name] = "0"
+    else:
+        os.environ.pop(name, None)
+
+
+def load_into_environ() -> None:
+    """Put the saved values into os.environ at startup. A saved value replaces one from `.env`
+    or the shell; names with nothing saved keep whatever the environment gave them. A guarded
+    name whose two values disagree gets the safe value instead (see the module docstring)."""
+    saved = {name: val for name, val in read_store().items() if val}
+    _EXTERNAL.clear()
+    _EXTERNAL.update(n for n in ENV_NAMES if os.environ.get(n) and n not in saved)
+    _ENV_GUARDED.clear()
+    _ENV_GUARDED.update({n: os.environ[n] for n in _GUARDED if os.environ.get(n)})
+    _CONFLICTS.clear()
+    _CONFLICTS.update(
+        n for n in _GUARDED if n in saved and n in _ENV_GUARDED
+        and not _same(n, saved[n], _ENV_GUARDED[n])
+    )
+    os.environ.update({n: v for n, v in saved.items() if n not in _CONFLICTS})
+    for name in _CONFLICTS:
+        _apply_safe_value(name)
+
+
+def _check_guarded(name: str, value: str) -> None:
+    """Refuse a dashboard save that would put a guarded setting at odds with the environment,
+    unless it is switching mainnet off, which is always allowed."""
+    env_val = _ENV_GUARDED.get(name)
+    if env_val is None or _same(name, value, env_val):
+        return
+    if name == "ALLOW_MAINNET":
+        if value == "0":
+            return
+        raise ValueError(
+            "Real-money mainnet trading is switched off in .env or the shell (ALLOW_MAINNET). "
+            "Change it there to switch it on."
+        )
+    raise ValueError(
+        f"{SETTINGS[name][1]}: a different key is set in .env or the shell. "
+        "Change or remove it there, or save the same key here."
+    )
 
 
 def write_store(values: dict[str, str]) -> None:
@@ -163,8 +214,16 @@ def save_settings(values: dict[str, Optional[str]]) -> None:
         value = (value or "").strip()
         if value:
             staged[name] = validate_setting(name, value)
+            if name in _GUARDED:
+                _check_guarded(name, staged[name])
     os.environ.update(staged)
     write_store(staged)
+    _EXTERNAL.difference_update(staged)  # saved here now, so no longer "from .env"
+    for name in staged:
+        if name in _ENV_GUARDED and not _same(name, staged[name], _ENV_GUARDED[name]):
+            _CONFLICTS.add(name)  # only ALLOW_MAINNET="0" gets past _check_guarded to here
+        else:
+            _CONFLICTS.discard(name)
 
 
 def save_credentials(
@@ -204,6 +263,7 @@ def list_settings() -> list[dict]:
             "secret": kind in _SECRET_KINDS, "set": bool(val),
             "value": (mask(val) if kind in _SECRET_KINDS else val) if val else None,
             "env_override": name in _EXTERNAL,
+            "conflict": name in _CONFLICTS,
         })
     return out
 

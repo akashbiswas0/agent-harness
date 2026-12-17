@@ -60,7 +60,9 @@ export function CredentialSetup({
   const [mainnetOpen, setMainnetOpen] = useState(initialNetwork === "mainnet");
   const [mainnetApiKey, setMainnetApiKey] = useState("");
   const [mainnetWalletKey, setMainnetWalletKey] = useState("");
-  const [allowMainnet, setAllowMainnet] = useState(false);
+  // null = not touched. The box then shows the current setting and a save leaves it alone;
+  // it used to start unticked, so saving any other field switched real-money trading off.
+  const [allowMainnet, setAllowMainnet] = useState<boolean | null>(null);
   const [fundingOpen, setFundingOpen] = useState(false);
 
   // Per-target credential-test verdicts (null = untested; cleared when the API key changes).
@@ -88,8 +90,9 @@ export function CredentialSetup({
   // Client-side format check for instant feedback (the server is authoritative).
   const testnetWalletBad = testnetWalletKey.length > 0 && !isWalletKey(testnetWalletKey);
   const mainnetWalletBad = mainnetWalletKey.length > 0 && !isWalletKey(mainnetWalletKey);
+  const mainnetArmed = allowMainnet ?? !!status?.mainnet_allowed;
   // Turning ALLOW_MAINNET on (arming real money) requires the typed-MAINNET confirm.
-  const armingMainnet = mainnetOpen && allowMainnet;
+  const armingMainnet = mainnetOpen && allowMainnet === true && !status?.mainnet_allowed;
 
   const anyBusy = busy || verifying || testingNet !== null;
   // A target can be tested when there's an API key to probe — the one being typed, or the one
@@ -189,7 +192,7 @@ export function CredentialSetup({
     if (mainnetOpen) {
       if (mainnetApiKey.trim()) body.mainnet_api_key = mainnetApiKey.trim();
       if (mainnetWalletKey.trim()) body.mainnet_wallet_key = mainnetWalletKey.trim();
-      body.allow_mainnet = allowMainnet; // explicit only when the section is open
+      if (allowMainnet !== null) body.allow_mainnet = allowMainnet; // only when the box was changed
     }
     return body;
   }
@@ -227,6 +230,7 @@ export function CredentialSetup({
       setMainnetApiKey("");
       setMainnetWalletKey("");
       setLlmKey("");
+      setAllowMainnet(null);
       onSaved();
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -414,7 +418,7 @@ export function CredentialSetup({
             <input
               type="checkbox"
               style={{ width: "auto", boxShadow: "none" }}
-              checked={allowMainnet}
+              checked={mainnetArmed}
               onChange={(e) => setAllowMainnet(e.target.checked)}
             />
             Arm real-money trading (sets <span className="mono">ALLOW_MAINNET=1</span>)

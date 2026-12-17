@@ -3,6 +3,7 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel
 
 from harness.metrics import RunMetrics
+from harness.scaffolds.base import current_name
 from harness.store.models import iso_utc
 
 """
@@ -65,7 +66,7 @@ class RunSummary(BaseModel):
         return cls(
             run_id=d["run_id"],
             agent_name=d["agent_name"],
-            archetype=d["archetype"],
+            archetype=current_name(d["archetype"]),
             model_identifier=d["model_identifier"],
             network=d["network"],
             mode=d["mode"],
@@ -209,7 +210,7 @@ class ActivityEvent(BaseModel):
             step_id=step.step_id,
             run_id=step.run_id,
             agent_name=run.agent_name,
-            archetype=run.archetype,
+            archetype=current_name(run.archetype),
             network=run.network,
             mode=run.mode,
             timestamp=iso_utc(step.timestamp),
@@ -639,7 +640,8 @@ class CredentialSetting(BaseModel):
     secret: bool
     set: bool
     value: Optional[str] = None          # masked for secrets; None when unset
-    env_override: bool = False           # also set in .env / the shell, which wins on restart
+    env_override: bool = False           # comes from .env / the shell; nothing saved in the dashboard
+    conflict: bool = False               # real-money setting where .env and the dashboard disagree
 
 
 class CredentialSettingsRequest(BaseModel):

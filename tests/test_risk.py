@@ -124,6 +124,28 @@ def test_sell_caps_to_position_mark():
     assert rr.approved and rr.size_usdc == 4.0  # mark, not max_trade (5)
 
 
+def test_sell_that_would_leave_crumbs_sells_the_whole_position():
+    # The model meant "everything" and worked the value out from rounded numbers.
+    rr = risk.enforce_sell(
+        _sell(3.8), _cfg(), held_shares=10.0, position_mark_usdc=4.0, sells_done=0
+    )
+    assert rr.approved and rr.size_usdc == 4.0
+
+
+def test_sell_that_leaves_a_real_position_stays_partial():
+    rr = risk.enforce_sell(
+        _sell(2), _cfg(), held_shares=10.0, position_mark_usdc=4.0, sells_done=0
+    )
+    assert rr.approved and rr.size_usdc == 2.0
+
+
+def test_sell_never_goes_over_the_trade_cap_to_clear_crumbs():
+    rr = risk.enforce_sell(
+        _sell(5), _cfg(), held_shares=10.0, position_mark_usdc=5.5, sells_done=0
+    )
+    assert rr.approved and rr.size_usdc == 5.0  # max_trade is 5; 0.5 stays
+
+
 def test_sell_rejects_with_no_position():
     rr = risk.enforce_sell(
         _sell(5), _cfg(), held_shares=0.0, position_mark_usdc=0.0, sells_done=0

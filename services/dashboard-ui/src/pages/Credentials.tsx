@@ -104,11 +104,18 @@ function SettingField({
           <span className="badge badge-muted">not set</span>
         )}{" "}
         {r.env_override ? (
-          <span className="badge badge-idle" title="Also set in .env or the shell, which wins after a restart">
+          <span className="badge badge-idle" title="This value comes from .env or the shell. Save one here and the dashboard uses yours from then on.">
             from .env
           </span>
         ) : null}
       </label>
+      {r.conflict ? (
+        <div className="warn-text" role="alert">
+          {r.name === "ALLOW_MAINNET"
+            ? "Off: .env or the shell and this page disagree. Mainnet trading stays off until they match."
+            : "Not in use: .env or the shell has a different key from the one saved here. Make them match."}
+        </div>
+      ) : null}
       {choices ? (
         <select value={value} onChange={(e) => onChange(r.name, e.target.value)}>
           <option value="">{current ? `unchanged (${current})` : "unchanged (not set)"}</option>

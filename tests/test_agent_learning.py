@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
-from harness import learning, reflection, runner, shadow
+from harness import learning, reflection, runner
 from harness.case_files import build_case_files, render_case, uses_official_source
 from harness.config import load_config
 from harness.delphi.client import Market

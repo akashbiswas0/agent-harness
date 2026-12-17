@@ -5,7 +5,6 @@ import type {
   SdkInfo,
   SpendSummary,
   AgentJournal,
-  ShadowSummary,
   LearningSummary,
   ArchetypesResponse,
   PromptArchetype,
@@ -38,6 +37,14 @@ import type {
   ValidateResponse,
   WalletInfo,
   WatchStatus,
+  Benchmark,
+  BenchmarkEstimate,
+  BenchmarkMarketDetail,
+  BenchmarkOptions,
+  BenchmarkRules,
+  ContestantInput,
+  Snapshot,
+  SnapshotRequest,
 } from "./types";
 
 function qs(params: Record<string, string | undefined>): string {
@@ -130,8 +137,6 @@ export const api = {
     http<ConfigHistory>(`/configs/${encodeURIComponent(configHash)}/history`),
   agentJournal: (agentName: string) =>
     http<AgentJournal>(`/agents/${encodeURIComponent(agentName)}/journal`),
-  agentShadow: (agentName: string) =>
-    http<ShadowSummary>(`/agents/${encodeURIComponent(agentName)}/shadow`),
   agentLearning: (agentName: string) =>
     http<LearningSummary>(`/agents/${encodeURIComponent(agentName)}/learning`),
   runs: () => http<RunSummary[]>("/runs"),
@@ -268,6 +273,43 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ network, api_key: apiKey ?? null }),
     }),
+
+  // Benchmark mode
+  benchmarkOptions: () => http<BenchmarkOptions>("/benchmarks/options"),
+  generateSnapshot: (req: SnapshotRequest) =>
+    http<Snapshot>("/benchmarks/snapshots", { method: "POST", body: JSON.stringify(req) }),
+  removeSnapshotMarket: (snapshotId: string, marketAddress: string) =>
+    http<Snapshot>(
+      `/benchmarks/snapshots/${encodeURIComponent(snapshotId)}/markets/${encodeURIComponent(marketAddress)}`,
+      { method: "DELETE" },
+    ),
+  benchmarkEstimate: (body: {
+    snapshot_id?: string;
+    market_count?: number;
+    contestants: ContestantInput[];
+    rules: BenchmarkRules;
+  }) => http<BenchmarkEstimate>("/benchmarks/estimate", { method: "POST", body: JSON.stringify(body) }),
+  startBenchmark: (body: {
+    name?: string;
+    snapshot_id: string;
+    money: string;
+    contestants: ContestantInput[];
+    rules: BenchmarkRules;
+    spend_ack: boolean;
+  }) => http<Benchmark>("/benchmarks", { method: "POST", body: JSON.stringify(body) }),
+  benchmarks: () => http<Benchmark[]>("/benchmarks"),
+  benchmark: (id: string) => http<Benchmark>(`/benchmarks/${encodeURIComponent(id)}`),
+  benchmarkMarket: (id: string, marketAddress: string) =>
+    http<BenchmarkMarketDetail>(
+      `/benchmarks/${encodeURIComponent(id)}/markets/${encodeURIComponent(marketAddress)}`,
+    ),
+  stopBenchmark: (id: string) =>
+    http<Benchmark>(`/benchmarks/${encodeURIComponent(id)}/stop`, { method: "POST" }),
+  checkBenchmarkResults: (id: string) =>
+    http<{ checked: number; resolved_now: number; resolved: number; errors: number; benchmark: Benchmark }>(
+      `/benchmarks/${encodeURIComponent(id)}/results/check`,
+      { method: "POST" },
+    ),
 };
 
 /** An unfinished job (from any tab or user) that is running an agent with this name. */

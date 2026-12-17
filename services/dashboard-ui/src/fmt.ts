@@ -61,6 +61,41 @@ export function isUserStop(text: string | null | undefined): boolean {
   return /^stopped: user requested/.test(text ?? "");
 }
 
+/** What "Check results now" found. `checked` is the markets that have closed and had no
+ *  result; the ones already resolved and the ones still trading are not asked about. */
+export function resultsCheckNote(c: { checked: number; resolved_now: number; errors: number }): string {
+  if (c.checked === 0)
+    return "No market is waiting for a result. Every market that has closed already has one, and the rest are still trading.";
+  const waiting = c.checked - c.resolved_now;
+  const got =
+    c.resolved_now === 0
+      ? "No new results."
+      : `${c.resolved_now} new result${c.resolved_now === 1 ? "" : "s"} recorded.`;
+  const rest =
+    waiting === 0
+      ? "No closed market is waiting for a result now."
+      : `${waiting} market${waiting === 1 ? " has" : "s have"} closed and Delphi has not settled ${
+          waiting === 1 ? "it" : "them"
+        } yet. The dashboard asks again by itself about every 30 minutes.`;
+  const unread = c.errors ? ` ${c.errors} of them could not be read from the chain just now.` : "";
+  return `${got} ${rest}${unread}`;
+}
+
+/** Why a run ended, in a sentence, from the note the harness stored. Null when there is none. */
+export function whyItStopped(text: string | null | undefined): string | null {
+  if (!text) return null;
+  if (isUserStop(text)) return "You stopped this agent.";
+  const plain = text
+    .replace(/^(stopped|completed):\s*/, "")
+    .replace(/max_buys \((\d+)\) and max_sells \((\d+)\) reached/, "it reached its limits of $1 buys and $2 sells")
+    .replace(/max_session_buys \((\d+)\) reached/, "it reached its limit of $1 buys for the session")
+    .replace(/max_buys \((\d+)\) reached( on a one-shot run)?/, "it reached its limit of $1 buys")
+    .replace(/max_open_markets \(0\) permits no entries/, "it may not open any market")
+    .replace(/ and book is flat/, " and holds nothing")
+    .trim();
+  return plain ? `It stopped by itself: ${plain}.` : null;
+}
+
 // "2h ago" for a past time; "—" when there is none.
 export function agoLabel(iso: string | undefined | null, nowMs: number): string {
   if (!iso) return "—";

@@ -175,6 +175,7 @@ def test_results_per_call_are_bounded_by_the_search_allowance(monkeypatch):
     monkeypatch.setattr(llm, "complete", spy)
     runner.run(cfg, client=MockDelphiClient(), llm=llm, repo=Repository(make_engine(":memory:")))
     assert seen["web_search_max_total_results"] == 10  # 2 searches of 5 results
+    assert seen["web_search_max_uses"] == 2  # and the provider is told the limit itself
 
 
 def test_position_review_wake_does_not_search_unless_asked_to():

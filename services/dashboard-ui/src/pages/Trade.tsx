@@ -5,7 +5,8 @@ import { ErrorBox, Loading, SpendMeter, modeBadge, statusBadge } from "../compon
 import { pct, pnlClass, shortHash, ts, usd } from "../fmt";
 import { useAsync } from "../hooks";
 
-export function FleetOverview() {
+/** Trade: every agent you have set up, with what is running now. */
+export function Trade() {
   const configs = useAsync(() => api.configs(), [], 8000, "configs");
   const runs = useAsync(() => api.runs(), [], 8000, "runs");
   // Launched agents/jobs still alive — a continuous agent's per-wake runs all
@@ -73,11 +74,20 @@ export function FleetOverview() {
 
   return (
     <div>
-      <h1>Fleet</h1>
-      <p className="subtitle">
-        One row per config, across every run. Win rate and settled P&amp;L cover the whole
-        record. Latest opens only the newest wake.
-      </p>
+      <div className="toolbar">
+        <div>
+          <h1>Trade</h1>
+          <p className="subtitle">
+            Your agents, one row per setup. Each result is that agent&apos;s own: agents here
+            ran at different times under different settings, so they are not ranked against
+            each other. To compare models, use <Link to="/benchmarks">Benchmark</Link>.
+          </p>
+        </div>
+        <span className="spacer" />
+        <Link className="btn btn-primary" to="/configure">
+          New agent
+        </Link>
+      </div>
 
       {sdk.data?.behind ? <div className="errorbox">⚠ {sdk.data.detail}</div> : null}
       {spend.data ? (
@@ -97,7 +107,7 @@ export function FleetOverview() {
       {configs.loading && !configs.data ? <Loading what="configs" /> : null}
       {configs.data && configs.data.length === 0 ? (
         <div className="card muted">
-          No runs yet. Launch one from <Link to="/configure">Configure &amp; Launch</Link>.
+          No agents yet. <Link to="/configure">Set one up →</Link>
         </div>
       ) : null}
       {configs.data && configs.data.length > 0 ? (

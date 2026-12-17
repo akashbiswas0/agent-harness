@@ -153,49 +153,6 @@
         }
       }
     },
-    "/api/agents/{agent_name}/shadow": {
-      "get": {
-        "tags": [
-          "read"
-        ],
-        "summary": "Agent Shadow",
-        "description": "With-journal vs without-journal decisions on the same observations.",
-        "operationId": "agent_shadow_api_agents__agent_name__shadow_get",
-        "parameters": [
-          {
-            "name": "agent_name",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Agent Name"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ShadowSummary"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/agents/{agent_name}/learning": {
       "get": {
         "tags": [
@@ -2425,6 +2382,581 @@
           }
         }
       }
+    },
+    "/api/benchmarks/options": {
+      "get": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "Options",
+        "description": "Choices, limits and defaults of the benchmark setup form.",
+        "operationId": "options_api_benchmarks_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Options Api Benchmarks Options Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benchmarks/snapshots": {
+      "post": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "Generate Snapshot",
+        "description": "Generate a snapshot: choose markets by the filters and save the list.",
+        "operationId": "generate_snapshot_api_benchmarks_snapshots_post",
+        "parameters": [
+          {
+            "name": "x-dashboard-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Dashboard-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnapshotRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Generate Snapshot Api Benchmarks Snapshots Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "List Snapshots",
+        "operationId": "list_snapshots_api_benchmarks_snapshots_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response List Snapshots Api Benchmarks Snapshots Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benchmarks/snapshots/{snapshot_id}": {
+      "get": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "Get Snapshot",
+        "operationId": "get_snapshot_api_benchmarks_snapshots__snapshot_id__get",
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Snapshot Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Snapshot Api Benchmarks Snapshots  Snapshot Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benchmarks/snapshots/{snapshot_id}/markets/{market_address}": {
+      "delete": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "Remove Snapshot Market",
+        "description": "Take one market out of a snapshot. Refused once a benchmark has started on it.",
+        "operationId": "remove_snapshot_market_api_benchmarks_snapshots__snapshot_id__markets__market_address__delete",
+        "parameters": [
+          {
+            "name": "snapshot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Snapshot Id"
+            }
+          },
+          {
+            "name": "market_address",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Market Address"
+            }
+          },
+          {
+            "name": "x-dashboard-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Dashboard-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Remove Snapshot Market Api Benchmarks Snapshots  Snapshot Id  Markets  Market Address  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benchmarks/estimate": {
+      "post": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "Estimate Benchmark",
+        "description": "Model spend of a benchmark before it starts: opening round and ceiling.",
+        "operationId": "estimate_benchmark_api_benchmarks_estimate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BenchmarkEstimateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Estimate Benchmark Api Benchmarks Estimate Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benchmarks": {
+      "post": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "Start Benchmark",
+        "description": "Create a benchmark and start its opening round in the background.",
+        "operationId": "start_benchmark_api_benchmarks_post",
+        "parameters": [
+          {
+            "name": "x-dashboard-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Dashboard-Token"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BenchmarkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Start Benchmark Api Benchmarks Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "List Benchmarks",
+        "operationId": "list_benchmarks_api_benchmarks_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "title": "Response List Benchmarks Api Benchmarks Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benchmarks/{benchmark_id}": {
+      "get": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "Get Benchmark",
+        "description": "One benchmark with its results: verdict, standings and the market-by-market table.",
+        "operationId": "get_benchmark_api_benchmarks__benchmark_id__get",
+        "parameters": [
+          {
+            "name": "benchmark_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Benchmark Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Benchmark Api Benchmarks  Benchmark Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benchmarks/{benchmark_id}/markets/{market_address}": {
+      "get": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "Get Benchmark Market",
+        "description": "One market of a benchmark: its price readings and what each contestant answered,\nwith reasoning, opening round and re-checks in order.",
+        "operationId": "get_benchmark_market_api_benchmarks__benchmark_id__markets__market_address__get",
+        "parameters": [
+          {
+            "name": "benchmark_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Benchmark Id"
+            }
+          },
+          {
+            "name": "market_address",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Market Address"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Get Benchmark Market Api Benchmarks  Benchmark Id  Markets  Market Address  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benchmarks/{benchmark_id}/stop": {
+      "post": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "Stop Benchmark",
+        "description": "Stop a benchmark. During the opening round it stops before the next market; after\nit, the benchmark simply stops waiting for results.",
+        "operationId": "stop_benchmark_api_benchmarks__benchmark_id__stop_post",
+        "parameters": [
+          {
+            "name": "benchmark_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Benchmark Id"
+            }
+          },
+          {
+            "name": "x-dashboard-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Dashboard-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Stop Benchmark Api Benchmarks  Benchmark Id  Stop Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/benchmarks/{benchmark_id}/results/check": {
+      "post": {
+        "tags": [
+          "benchmark"
+        ],
+        "summary": "Check Results",
+        "description": "Ask the chain now how this benchmark's closed markets came out.",
+        "operationId": "check_results_api_benchmarks__benchmark_id__results_check_post",
+        "parameters": [
+          {
+            "name": "benchmark_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Benchmark Id"
+            }
+          },
+          {
+            "name": "x-dashboard-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Dashboard-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Check Results Api Benchmarks  Benchmark Id  Results Check Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2754,6 +3286,178 @@
           "archetypes"
         ],
         "title": "ArchetypesResponse"
+      },
+      "BenchmarkEstimateRequest": {
+        "properties": {
+          "snapshot_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snapshot Id"
+          },
+          "market_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Count"
+          },
+          "contestants": {
+            "items": {
+              "$ref": "#/components/schemas/ContestantSpec"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Contestants"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/BenchmarkRules"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contestants"
+        ],
+        "title": "BenchmarkEstimateRequest"
+      },
+      "BenchmarkRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "snapshot_id": {
+            "type": "string",
+            "title": "Snapshot Id"
+          },
+          "money": {
+            "type": "string",
+            "enum": [
+              "paper",
+              "live"
+            ],
+            "title": "Money",
+            "default": "paper"
+          },
+          "contestants": {
+            "items": {
+              "$ref": "#/components/schemas/ContestantSpec"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Contestants"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/BenchmarkRules"
+          },
+          "spend_ack": {
+            "type": "boolean",
+            "title": "Spend Ack",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "snapshot_id",
+          "contestants"
+        ],
+        "title": "BenchmarkRequest"
+      },
+      "BenchmarkRules": {
+        "properties": {
+          "budget_usdc": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Budget Usdc"
+          },
+          "max_position_usdc": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Position Usdc",
+            "default": 50.0
+          },
+          "min_edge": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Min Edge",
+            "default": 0.05
+          },
+          "recheck_points": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recheck Points",
+            "default": 0.1
+          },
+          "max_rechecks_per_market": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Max Rechecks Per Market",
+            "default": 2
+          },
+          "web_search": {
+            "type": "boolean",
+            "title": "Web Search",
+            "default": true
+          },
+          "max_searches_per_call": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 5.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Searches Per Call",
+            "default": 5
+          },
+          "spend_cap_usd": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Spend Cap Usd",
+            "default": 5.0
+          }
+        },
+        "type": "object",
+        "title": "BenchmarkRules",
+        "description": "The settings every contestant of one benchmark shares."
       },
       "BookPosition": {
         "properties": {
@@ -3095,6 +3799,36 @@
         "title": "ConfigSummary",
         "description": "One row per distinct config (`config_hash`), aggregated across its runs."
       },
+      "ContestantSpec": {
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "model_identifier": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Model Identifier"
+          },
+          "archetype": {
+            "type": "string",
+            "title": "Archetype",
+            "default": "default"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model_identifier"
+        ],
+        "title": "ContestantSpec"
+      },
       "CostEstimate": {
         "properties": {
           "model": {
@@ -3227,6 +3961,11 @@
           "env_override": {
             "type": "boolean",
             "title": "Env Override",
+            "default": false
+          },
+          "conflict": {
+            "type": "boolean",
+            "title": "Conflict",
             "default": false
           }
         },
@@ -5036,213 +5775,6 @@
         "title": "SettlementStatus",
         "description": "What the standing poll is waiting on, for the dashboard's settlement panel."
       },
-      "ShadowRow": {
-        "properties": {
-          "step_id": {
-            "type": "integer",
-            "title": "Step Id"
-          },
-          "run_id": {
-            "type": "string",
-            "title": "Run Id"
-          },
-          "timestamp": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Timestamp"
-          },
-          "kind": {
-            "type": "string",
-            "title": "Kind"
-          },
-          "with_journal": {
-            "type": "string",
-            "title": "With Journal"
-          },
-          "without_journal": {
-            "type": "string",
-            "title": "Without Journal"
-          },
-          "with_pnl_usdc": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "With Pnl Usdc"
-          },
-          "without_pnl_usdc": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Without Pnl Usdc"
-          }
-        },
-        "type": "object",
-        "required": [
-          "step_id",
-          "run_id",
-          "kind",
-          "with_journal",
-          "without_journal"
-        ],
-        "title": "ShadowRow"
-      },
-      "ShadowSummary": {
-        "properties": {
-          "agent_name": {
-            "type": "string",
-            "title": "Agent Name"
-          },
-          "compared": {
-            "type": "integer",
-            "title": "Compared"
-          },
-          "errors": {
-            "type": "integer",
-            "title": "Errors"
-          },
-          "same": {
-            "type": "integer",
-            "title": "Same"
-          },
-          "different_trade": {
-            "type": "integer",
-            "title": "Different Trade"
-          },
-          "memory_only_traded": {
-            "type": "integer",
-            "title": "Memory Only Traded"
-          },
-          "shadow_only_traded": {
-            "type": "integer",
-            "title": "Shadow Only Traded"
-          },
-          "scored": {
-            "type": "integer",
-            "title": "Scored"
-          },
-          "with_pnl_usdc": {
-            "type": "number",
-            "title": "With Pnl Usdc"
-          },
-          "without_pnl_usdc": {
-            "type": "number",
-            "title": "Without Pnl Usdc"
-          },
-          "paired_brier_n": {
-            "type": "integer",
-            "title": "Paired Brier N"
-          },
-          "with_brier": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "With Brier"
-          },
-          "without_brier": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Without Brier"
-          },
-          "shadow_tokens": {
-            "type": "integer",
-            "title": "Shadow Tokens"
-          },
-          "noise_compared": {
-            "type": "integer",
-            "title": "Noise Compared",
-            "default": 0
-          },
-          "noise_disagreed": {
-            "type": "integer",
-            "title": "Noise Disagreed",
-            "default": 0
-          },
-          "disagree_rate": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Disagree Rate"
-          },
-          "noise_disagree_rate": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Noise Disagree Rate"
-          },
-          "net_effect_rate": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Net Effect Rate"
-          },
-          "disagreements": {
-            "items": {
-              "$ref": "#/components/schemas/ShadowRow"
-            },
-            "type": "array",
-            "title": "Disagreements"
-          }
-        },
-        "type": "object",
-        "required": [
-          "agent_name",
-          "compared",
-          "errors",
-          "same",
-          "different_trade",
-          "memory_only_traded",
-          "shadow_only_traded",
-          "scored",
-          "with_pnl_usdc",
-          "without_pnl_usdc",
-          "paired_brier_n",
-          "shadow_tokens",
-          "disagreements"
-        ],
-        "title": "ShadowSummary"
-      },
       "SidecarStartRequest": {
         "properties": {
           "allow_trades": {
@@ -5315,6 +5847,76 @@
           "healthy"
         ],
         "title": "SidecarStatus"
+      },
+      "SnapshotRequest": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "closes_within_hours": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes Within Hours",
+            "default": 72
+          },
+          "count": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 5.0,
+            "title": "Count",
+            "default": 20
+          },
+          "choose_by": {
+            "type": "string",
+            "enum": [
+              "random",
+              "closes_soon",
+              "liquidity"
+            ],
+            "title": "Choose By",
+            "default": "random"
+          },
+          "skip_decided": {
+            "type": "boolean",
+            "title": "Skip Decided",
+            "default": true
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          }
+        },
+        "type": "object",
+        "title": "SnapshotRequest"
       },
       "SpendSummary": {
         "properties": {

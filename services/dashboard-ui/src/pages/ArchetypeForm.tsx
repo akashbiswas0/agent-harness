@@ -182,7 +182,7 @@ export function useArchetypeEditor({
             <textarea
               rows={8}
               value={draft.system_prompt}
-              placeholder="How this agent should estimate and decide. The harness adds the JSON decision format."
+              placeholder="How this agent should estimate and decide. The harness adds its fact-checking rules and the JSON decision format."
               onChange={(e) => setDraft({ ...draft, system_prompt: e.target.value })}
             />
           </div>

@@ -1,8 +1,9 @@
 """LLM parsing + scaffold tests."""
 
-from harness.config import load_config
+from harness.config import HarnessConfig, load_config
 from harness.llm.base import Decision, parse_decision
 from harness.scaffolds import REGISTRY, get_scaffold
+from harness.scaffolds.base import DECISION_JSON_CONTRACT, FACT_CHECK_RULES
 from harness.scaffolds.single_market_analyst import example_buy_decision
 from tests.test_config import EXAMPLE
 
@@ -70,9 +71,13 @@ def test_parse_buy_tolerates_malformed_estimates():
     assert d is not None and d.estimates == {0: 0.7, 1: 0.3}
 
 
-def test_registry_has_single_archetype():
-    assert "base" in REGISTRY
-    assert "single_market_analyst" in REGISTRY
+BUILT_IN = ("default", "active_trader", "single_market_analyst", "research_value", "plan_execute")
+
+
+def test_registry_has_the_built_in_archetypes():
+    for name in BUILT_IN:
+        assert name in REGISTRY, name
+    assert "base" not in REGISTRY  # renamed to active_trader
 
 
 def test_scaffold_build_prompt_mentions_market():
@@ -119,7 +124,7 @@ def test_every_scaffold_receives_enforced_trade_permissions():
     observation["markets"][0]["buy_allowed"] = False
     observation["markets"][0]["buy_block_reason"] = "max_buys reached"
 
-    for archetype in ("base", "single_market_analyst", "research_value", "plan_execute"):
+    for archetype in BUILT_IN:
         cfg.scaffold.archetype = archetype
         prompt = get_scaffold(cfg).build_prompt(observation).user
         assert "BUY is disabled" in prompt, archetype
@@ -195,9 +200,72 @@ def test_web_search_prompt_block_is_gated():
     # The guidance must appear only when web search is enabled for the run, so a model is
     # never told about a tool it doesn't have. Checked across all three archetypes.
     cfg = load_config(EXAMPLE)
-    for archetype in ("base", "single_market_analyst", "research_value", "plan_execute"):
+    for archetype in BUILT_IN:
         scaffold = get_scaffold(cfg.model_copy(update={"scaffold": cfg.scaffold.model_copy(update={"archetype": archetype})}))
         off = scaffold.build_prompt(_obs()).user
         on = scaffold.build_prompt(_obs(web_search=True)).user
         assert "recent or breaking developments" not in off, archetype
         assert "recent or breaking developments" in on, archetype
+
+
+def _with_archetype(name):
+    cfg = load_config(EXAMPLE)
+    return cfg.model_copy(update={"scaffold": cfg.scaffold.model_copy(update={"archetype": name})})
+
+
+def test_a_strategy_stored_under_its_old_name_still_runs():
+    # "base" was renamed to "active_trader". A saved config, a run and a benchmark that
+    # stored the old name must resolve to the same strategy, with the same text.
+    raw = load_config(EXAMPLE).canonical_dict()
+    raw["scaffold"]["archetype"] = "base"
+    assert HarnessConfig.model_validate(raw).scaffold.archetype == "active_trader"
+
+    old = get_scaffold(_with_archetype("base"))  # a name that skipped validation
+    new = get_scaffold(_with_archetype("active_trader"))
+    assert type(old) is type(new)
+    assert old.build_prompt(_obs()).system.startswith("You are a baseline prediction-market trader")
+    assert old.edge_threshold() == load_config(EXAMPLE).scaffold.params.get("edge_threshold", 0.03)
+
+
+def test_every_strategy_gets_the_fact_check_rules_once():
+    # Checking a source's date, telling a forecast from a result, confirming a surprise and
+    # staying off 0 and 1 are for every strategy, so no strategy can leave them out.
+    built_in = [name for name, cls in REGISTRY.items() if not getattr(cls, "prompt_origin", False)]
+    assert {"default", "active_trader"} <= set(built_in)
+    for name in built_in:
+        system = get_scaffold(_with_archetype(name)).build_prompt(_obs()).system
+        assert system.count(FACT_CHECK_RULES) == 1, name
+        assert system.count("0 or 1") == 1, name  # no strategy repeats the shared rule
+        assert system.endswith(DECISION_JSON_CONTRACT), name
+
+
+def test_the_default_strategy_pushes_no_action():
+    scaffold = get_scaffold(_with_archetype("default"))
+    prompt = scaffold.build_prompt(_obs())
+    system = prompt.system
+    # The goal is money, not activity; holding is a normal answer.
+    assert "Activity earns nothing" in system
+    assert "Otherwise hold. Most markets are priced about right." in system
+    # It says how to size, how sure to be and when to sell.
+    assert "Size the bet to the edge and to how sure you are" in system
+    assert "Do not give a probability of 0 or 1" in system  # from the shared rules
+    assert "Your estimate is below the price: sell." in system
+    # None of the active trader's pushes toward buying.
+    for push in ("prefer a trade over a hold", "perfect hold streak", "HOLD only when"):
+        assert push not in system and push not in prompt.user, push
+    # The answer format is the shared one.
+    assert '"action": "buy" | "sell" | "hold"' in system
+    # A small bet is asked for, so the smallest allowed bet is stated.
+    assert "min_trade_usdc: " in prompt.user
+
+
+def test_the_default_strategy_lists_positions_without_advice_on_when_to_sell():
+    held = _obs()
+    held["markets"][0]["position"] = [{"outcome_idx": 0, "shares": 5.0}]
+    default = get_scaffold(_with_archetype("default")).build_prompt(held).user
+    active = get_scaffold(_with_archetype("active_trader")).build_prompt(held).user
+    assert "You currently hold these positions:" in default
+    assert 'To exit, use action="sell"' in default
+    assert "odds have moved against a held position" not in default
+    # The other strategies keep the text they had.
+    assert "odds have moved against a held position (edge gone)" in active
