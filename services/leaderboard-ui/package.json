@@ -1,7 +1,7 @@
 {
   "name": "leaderboard-ui",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "type": "module",
   "description": "Standalone, READ-ONLY public leaderboard site for the Gensyn Delphi agent competition. Talks only to the public FastAPI app (harness.leaderboard.app) over HTTP. Fully detachable from the internal dashboard.",

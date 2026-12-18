@@ -24,7 +24,7 @@ it is served at / with a client-side-routing fallback, so one process/origin ser
 both API and UI in "prod". In dev the SPA runs under Vite and proxies /api here.
 """
 
-API_VERSION = "0.1.0"
+API_VERSION = "0.2.0"
 
 
 def _default_dist_dir() -> Optional[str]:

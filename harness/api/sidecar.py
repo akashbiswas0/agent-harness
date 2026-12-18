@@ -155,9 +155,11 @@ def start(
     env["WALLET_PRIVATE_KEY"] = pk
     env["DELPHI_API_ACCESS_KEY"] = key
     # Mainnet real trades are fail-closed: the child only permits them if the operator set
-    # ALLOW_MAINNET=1 in the harness env (distinct from ALLOW_TRADES).
-    if net == "mainnet" and os.environ.get("ALLOW_MAINNET") == "1":
-        env["ALLOW_MAINNET"] = "1"
+    # ALLOW_MAINNET=1 in the harness env (distinct from ALLOW_TRADES). Always set, never left
+    # out: --env-file fills any name missing here, so an omitted value would let `.env`'s
+    # ALLOW_MAINNET=1 reach the child even when the harness has mainnet off.
+    allowed = net == "mainnet" and os.environ.get("ALLOW_MAINNET") == "1"
+    env["ALLOW_MAINNET"] = "1" if allowed else "0"
 
     argv = ["node"]
     env_file = repo_root() / ".env"

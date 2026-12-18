@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Gensyn Delphi Agent Dashboard",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "paths": {
     "/api/health": {
@@ -583,7 +583,7 @@
           "live"
         ],
         "summary": "Live Runs",
-        "description": "Currently-running agents (status == 'running').",
+        "description": "Currently-running Trade agents (status == 'running'). Benchmark contestants are shown\nand stopped on their benchmark's page.",
         "operationId": "live_runs_api_live_runs_get",
         "responses": {
           "200": {

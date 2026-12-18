@@ -71,6 +71,40 @@ uv run --env-file .env harness export --run-id <run_id> --out run.jsonl
 
 That's a full paper run. To place a **real testnet trade** (fund a wallet, start the sidecar with `ALLOW_TRADES=1`, run a `mode: live` config), follow [`DEMO.md`](./DEMO.md). For **mainnet** (real money), see [Testnet vs mainnet](#testnet-vs-mainnet-real-money) below.
 
+## Benchmark mode
+
+The dashboard has two modes. **Trade** runs agents on their own markets and timing, on paper
+or with real funds. **Benchmarks** compare models on equal terms: one list of markets, one
+price reading per market shown to every model at the same moment, and the same settings, so
+the model is the only thing that differs. Start one from **Benchmarks → New benchmark**.
+
+1. **Network and money.** Benchmarks trade paper money only; nothing goes on-chain. Model
+   calls still cost real money, so each contestant has a spend cap (default $5).
+2. **Markets.** A snapshot fixes the list: 5-100 open markets closing within 24 hours,
+   3 days or 7 days, optionally by category. By default, markets already priced at 95% or more
+   are skipped. Every contestant is asked about exactly these markets.
+3. **Contestants.** Up to 6, each a model and a strategy. The `default` strategy leans
+   neither towards buying nor holding.
+4. **Rules.** Paper budget, largest position and minimum edge for bets; web searches per call
+   (at most 5, or off); and re-checks: when a market's price moves by 5, 10 or 20 points,
+   every contestant is asked about it again, at most 1-3 times per market, spread over the
+   time the market has left. The setup page shows a cost estimate, and a benchmark that
+   could spend more than $25 has to be confirmed.
+
+Each contestant answers in an opening round, then on re-checks until its markets close. The
+results page scores every resolved market:
+
+- **Forecast accuracy**: Brier score of each contestant's last forecast on every resolved
+  market, bet on or not, and the same score on opening forecasts only.
+- **Beat the market**: how often a forecast was closer to the result than the price shown.
+- **Market price**: a baseline row that always forecasts the price and never bets.
+- **Paper P&L** of the bets placed.
+
+The verdict line waits for at least 10 resolved markets (or all of them, if there are
+fewer). It names a leader only when the gap is larger than chance usually produces (95%
+confidence over the paired markets); otherwise it says the result is too close to call. Benchmark runs are not listed on Trade > Live, and
+Stop all leaves them alone: stop a benchmark from its own page.
+
 ## Architecture
 - The **Python harness** owns config/validation, the agent loop, the LLM, the risk gate, and
   trajectory logging.

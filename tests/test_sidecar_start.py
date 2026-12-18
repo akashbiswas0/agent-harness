@@ -9,11 +9,14 @@ names (WALLET_PRIVATE_KEY / DELPHI_API_ACCESS_KEY) into the child — so the tes
 TESTNET_*/MAINNET_* names and ASSERT on the injected SDK names.
 """
 
+import shutil
 import subprocess
 
 import pytest
 
 from harness.api import sidecar
+
+_REAL_POPEN = subprocess.Popen  # the fixture replaces subprocess.Popen
 
 DOWN = "http://127.0.0.1:59998"  # nothing listening -> is_healthy is False
 TESTNET_KEY = "0x" + "11" * 32
@@ -59,7 +62,7 @@ def test_testnet_uses_testnet_creds(capture, monkeypatch):
     assert env["WALLET_PRIVATE_KEY"] == TESTNET_KEY
     assert env["DELPHI_API_ACCESS_KEY"] == "tkey"
     assert env["ALLOW_TRADES"] == "1"
-    assert "ALLOW_MAINNET" not in env
+    assert env["ALLOW_MAINNET"] == "0"
 
 
 def test_mainnet_requires_its_own_creds(capture, monkeypatch):
@@ -83,12 +86,36 @@ def test_mainnet_uses_mainnet_key_never_the_testnet_key(capture, monkeypatch):
     assert env["ALLOW_MAINNET"] == "1"
 
 
-def test_mainnet_omits_allow_mainnet_when_operator_did_not_set_it(capture, monkeypatch):
+def test_mainnet_switches_allow_mainnet_off_when_operator_did_not_set_it(capture, monkeypatch):
     monkeypatch.setenv("MAINNET_WALLET_PRIVATE_KEY", MAINNET_KEY)
     monkeypatch.setenv("MAINNET_API_KEY", "mkey")
     # ALLOW_MAINNET intentionally unset by the fixture
     sidecar.start(capture["_db"], DOWN, allow_trades=True, network="mainnet")
-    assert "ALLOW_MAINNET" not in capture["env"]
+    assert capture["env"]["ALLOW_MAINNET"] == "0"
+
+
+def test_env_file_cannot_switch_mainnet_on_behind_the_harness(capture, monkeypatch, tmp_path):
+    """The child loads `.env` with --env-file, which fills names missing from its env. With
+    mainnet off in the harness, `.env`'s ALLOW_MAINNET=1 must not reach the sidecar."""
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed, so --env-file cannot be run")
+    svc = tmp_path / "services" / "delphi-svc"
+    (svc / "src").mkdir(parents=True)
+    (svc / "src" / "server.ts").write_text("")
+    (svc / "node_modules").mkdir()
+    env_file = tmp_path / ".env"
+    env_file.write_text("ALLOW_MAINNET=1\n")
+    monkeypatch.setattr(sidecar, "repo_root", lambda: tmp_path)
+    monkeypatch.setenv("MAINNET_WALLET_PRIVATE_KEY", MAINNET_KEY)
+    monkeypatch.setenv("MAINNET_API_KEY", "mkey")
+    sidecar.start(capture["_db"], DOWN, allow_trades=True, network="mainnet")
+    assert f"--env-file={env_file}" in capture["argv"]
+    probe = _REAL_POPEN(
+        ["node", f"--env-file={env_file}", "-e", "process.stdout.write(process.env.ALLOW_MAINNET ?? 'unset')"],
+        env=capture["env"], stdout=subprocess.PIPE, text=True,
+    )
+    seen, _ = probe.communicate(timeout=30)
+    assert seen == "0"
 
 
 def test_unknown_network_rejected(capture, monkeypatch):

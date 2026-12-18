@@ -303,7 +303,8 @@ export interface paths {
         };
         /**
          * Live Runs
-         * @description Currently-running agents (status == 'running').
+         * @description Currently-running Trade agents (status == 'running'). Benchmark contestants are shown
+         *     and stopped on their benchmark's page.
          */
         get: operations["live_runs_api_live_runs_get"];
         put?: never;

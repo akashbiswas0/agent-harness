@@ -23,7 +23,7 @@ launch / stop), so a local user can configure credentials and a roster from the 
 agents run in the background. Serves the SEPARATE Vite app from services/leaderboard-ui/dist.
 """
 
-API_VERSION = "0.1.0"
+API_VERSION = "0.2.0"
 
 
 def _default_dist_dir() -> Optional[str]:
