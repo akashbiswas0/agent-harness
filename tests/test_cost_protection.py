@@ -6,6 +6,7 @@ import pytest
 
 from harness import runner, watcher
 from harness.config import load_config
+from harness.delphi.client import DelphiError
 from harness.delphi.mock import MockDelphiClient
 from harness.estimate import SPEND_ACK_THRESHOLD_USD, estimate_cost
 from harness.llm.mock import MockLLMClient
@@ -84,6 +85,46 @@ def _watch(cfg, records, results, *, advance, stop_after=20, **kw):
     except StopWatch:
         pass
     return stops
+
+
+def _flaky_snapshot(monkeypatch, fail_on_call):
+    """Make the watcher's market-list read hit a sidecar blip on one call."""
+    real = watcher._snapshot_selected
+    calls = {"n": 0}
+
+    def snapshot(config, client):
+        calls["n"] += 1
+        if calls["n"] == fail_on_call:
+            raise DelphiError("transport_error", "sidecar restarting")
+        return real(config, client)
+
+    monkeypatch.setattr(watcher, "_snapshot_selected", snapshot)
+
+
+def test_a_transient_error_in_the_idle_check_keeps_the_watcher_running(monkeypatch):
+    """Read 3 is the idle check at the next timer wake (1 is the startup baseline)."""
+    cfg = _watch_cfg(timer_seconds=10, max_cycles=10, position_review_seconds=None)
+    _flaky_snapshot(monkeypatch, fail_on_call=3)
+    records = []
+    _watch(cfg, records, [("no_actionable_markets", 0)], advance=11, stop_after=4)
+    assert len(records) == 1
+
+
+def test_a_transient_error_after_an_evaluation_keeps_the_wake_interval(monkeypatch):
+    cfg = _watch_cfg(timer_seconds=100, min_wake_interval_seconds=1000, max_cycles=3)
+    _flaky_snapshot(monkeypatch, fail_on_call=3)
+    clock = Clock()
+    started = []
+
+    def run_fn(config, **_kw):
+        started.append(clock())
+        return RunResult(f"run-{len(started)}", "completed", config.mode, 1, None)
+
+    watcher.watch(
+        cfg, client=MockDelphiClient(), llm=object(), repo=object(), run_fn=run_fn,
+        sleep=Sleeper(clock, advance=60), monotonic=clock,
+    )
+    assert started[2] - started[1] >= 1000
 
 
 def test_watcher_passes_the_session_deadline_into_each_evaluation():

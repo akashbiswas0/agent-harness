@@ -296,9 +296,13 @@ def watch(
         if result.status != "failed":
             state["no_trade_streak"] = 0 if result.trades else state["no_trade_streak"] + 1
             state["idle"] = code in _NOTHING_TO_DO and not result.trades
-        # Positions and the open top-N can change after a trade — re-derive.
-        state["monitored"], state["baseline"] = _snapshot_selected(config, client)
+        # The evaluation ran, so the wake interval counts from now even if the re-read fails.
         state["last_eval"] = monotonic()
+        # Positions and the open top-N can change after a trade — re-derive.
+        try:
+            state["monitored"], state["baseline"] = _snapshot_selected(config, client)
+        except DelphiError as e:
+            _log(f"watchlist refresh failed — transient error: {e}")
 
     try:
         # Built inside the try so a construction failure still closes the client.
@@ -404,7 +408,11 @@ def watch(
             if state.get("idle") and not (forced or moved_id):
                 # The last evaluation found nothing it could do (#113). Asking again is
                 # only worth a model call if the priced market list is different now.
-                monitored, baseline = _snapshot_selected(config, client)
+                try:
+                    monitored, baseline = _snapshot_selected(config, client)
+                except DelphiError as e:
+                    _log(f"timer wake skipped — transient error: {e}")
+                    continue
                 if monitored == state["monitored"]:
                     state["baseline"] = baseline
                     state["last_eval"] = monotonic()
