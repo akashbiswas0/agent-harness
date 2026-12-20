@@ -972,6 +972,23 @@ def test_launch_selected_subset(app_ctx, sidecar_up, monkeypatch):
     )
 
 
+def test_fleet_launches_refuse_a_spend_cap_above_the_server_limit(app_ctx, sidecar_up, monkeypatch):
+    client, _rid, _db, _tmp = app_ctx
+    monkeypatch.setenv("HARNESS_MAX_RUN_SPEND_USD", "2")
+    cfg = load_config(EXAMPLE).canonical_dict()  # model.max_spend_usd is 5.0
+    client.post("/api/configs", json={"name": "alpha", "config": cfg})
+    monkeypatch.setattr("harness.batch.run_batch", lambda items, **_kw: [])
+    monkeypatch.setattr("harness.api.routers.control.daemon.start", lambda argv, **_kw: 4242)
+
+    batch = client.post("/api/batch/launch", json={"names": ["alpha"], "all_paper": True})
+    assert batch.status_code == 422
+    assert "server limit" in batch.json()["detail"]
+
+    background = client.post("/api/watch/start", json={"names": ["alpha"], "continuous": False})
+    assert background.status_code == 422
+    assert "server limit" in background.json()["detail"]
+
+
 def test_batch_job_owns_member_runs_while_they_are_still_trading(app_ctx, sidecar_up, monkeypatch):
     """A fleet is one job; its members must not look ownerless while they trade.
 

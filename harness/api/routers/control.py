@@ -606,6 +606,10 @@ def launch_batch(req: LaunchBatchRequest, settings: Settings = Depends(get_setti
         batch.resolve_modes(items, all_paper=(req.live is None), live=req.live)
         for _, cfg in items:
             _reject_unacked_mainnet(cfg)
+            try:
+                assert_max_steps_bounds(cfg)
+            except ConfigError as e:
+                raise HTTPException(status_code=422, detail=str(e))
         _require_sidecar_up(settings)
     except HTTPException:
         raise
@@ -1037,11 +1041,13 @@ def watch_start(
         batch.resolve_modes(items, all_paper=(req.live is None), live=req.live)
         for _, cfg in items:
             _reject_unacked_mainnet(cfg)
-            if req.continuous:
-                try:
+            try:
+                if req.continuous:
                     assert_continuous_session_bounds(cfg)
-                except ConfigError as e:
-                    raise HTTPException(status_code=422, detail=str(e))
+                else:
+                    assert_max_steps_bounds(cfg)
+            except ConfigError as e:
+                raise HTTPException(status_code=422, detail=str(e))
         _require_sidecar_up(settings)
     except HTTPException:
         raise
