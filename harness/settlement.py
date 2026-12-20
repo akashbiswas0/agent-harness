@@ -122,25 +122,63 @@ def _payout(trade: Trade, won: bool) -> float:
     return round((trade.shares or 0.0) * _WINNING_SHARE_USDC if won else 0.0, 6)
 
 
+def _open_shares(repo: Repository, trades: list[Trade]) -> dict[int, float]:
+    """Shares each buy still holds after its agent's sells, spending the sells on the oldest
+    buys first, as reflection.settle_trades does, so exited size is not paid out again."""
+    agent_of = {r.run_id: r.agent_name for r in repo.list_runs()}
+    held: dict[int, float] = {}
+    for agent in {agent_of.get(t.run_id) for t in trades} - {None}:
+        filled = repo.get_agent_trades(agent, status="filled", settled=None)
+        sold: dict[tuple[str, int], float] = {}
+        for t in filled:
+            if t.side == "sell":
+                key = ((t.market_address or "").lower(), int(t.outcome_idx))
+                sold[key] = sold.get(key, 0.0) + float(t.shares or 0.0)
+        for t in filled:
+            if t.side != "buy":
+                continue
+            key = ((t.market_address or "").lower(), int(t.outcome_idx))
+            shares = float(t.shares or 0.0)
+            spent = min(shares, sold.get(key, 0.0))
+            sold[key] = sold.get(key, 0.0) - spent
+            held[t.trade_id] = shares - spent
+    return held
+
+
 def settle_trades_for_market(
     repo: Repository, trades: list[Trade], winning_outcome_idx: int
 ) -> list[Trade]:
-    """Write won/lost/payout for every given trade on a resolved market."""
+    """Write won/lost/payout for every given trade on a resolved market. A buy is paid only
+    for the shares its agent has not sold; one fully exited by sells is cash-neutral."""
+    held = _open_shares(repo, trades)
     settled: list[Trade] = []
     for t in trades:
-        won = t.outcome_idx == winning_outcome_idx
-        payout = _payout(t, won)
+        shares = float(t.shares or 0.0)
+        open_shares = held.get(t.trade_id, shares)
+        widx: int | None = winning_outcome_idx
+        won: bool | None = t.outcome_idx == winning_outcome_idx
+        if open_shares <= 1e-12:
+            # Fully exited: the P&L is on the sell rows, so the buy pays back its fill.
+            widx, won, payout = None, None, float(t.fill_usdc or 0.0)
+        elif open_shares < shares:
+            # Partly exited: redeem the shares left; the sold cost is already on the sells.
+            fill = float(t.fill_usdc or 0.0)
+            sold_cost = fill - fill * (open_shares / shares)
+            redemption = open_shares * _WINNING_SHARE_USDC if won else 0.0
+            payout = round(redemption + sold_cost, 6)
+        else:
+            payout = _payout(t, bool(won))
         repo.update_trade_settlement(
             t.trade_id,
             market_settled=True,
-            winning_outcome_idx=winning_outcome_idx,
+            winning_outcome_idx=widx,
             won=won,
             payout_usdc=payout,
         )
         # Enrich the detached row so callers (e.g. reflection) see the outcome.
         t.market_settled, t.winning_outcome_idx, t.won, t.payout_usdc = (
             True,
-            winning_outcome_idx,
+            widx,
             won,
             payout,
         )

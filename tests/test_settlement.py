@@ -13,6 +13,7 @@ from harness.config import load_config
 from harness.delphi.client import DelphiError
 from harness.delphi.mock import MockDelphiClient
 from harness.store.db import make_engine
+from harness.metrics import reconstruct_portfolio_state
 from harness.store.repository import Repository
 from tests.test_config import EXAMPLE
 
@@ -50,6 +51,42 @@ def _seed_trade(repo, cfg, *, market=MARKET, outcome_idx=0, shares=10.0, fill_us
 def _resolve(client, market, winning_idx):
     client._markets[market].winning_outcome_idx = winning_idx
     client._markets[market].status = "resolved"
+
+
+def _seed_exit(repo, cfg, *, shares, proceeds, cost):
+    """A filled sell booked the way runner.py books an exit: settled at once, payout = cost basis."""
+    run_id = repo.start_run(cfg, "test/model")
+    repo.write_step(
+        run_id,
+        step_idx=0,
+        action_type="sell",
+        trade={
+            "market_address": MARKET, "outcome_idx": 0, "side": "sell", "shares": shares,
+            "fill_usdc": proceeds, "mode": "live", "simulated": False, "status": "filled",
+            "market_settled": True, "winning_outcome_idx": None, "won": proceeds >= cost,
+            "payout_usdc": cost,
+        },
+    )
+
+
+@pytest.mark.parametrize(
+    ("sold", "proceeds", "cost", "realized"),
+    [
+        (10.0, 5.0, 4.0, 1.0),  # fully exited: only the sell's gain is realized
+        (5.0, 2.5, 2.0, 3.5),   # half exited: 0.5 from the sell, 5 - 2 on the 5 shares redeemed
+    ],
+)
+def test_shares_already_sold_are_not_paid_out_again(sold, proceeds, cost, realized):
+    cfg, repo, client = _cfg(), Repository(make_engine(":memory:")), MockDelphiClient()
+    _seed_trade(repo, cfg, outcome_idx=0, shares=10.0, fill_usdc=4.0)
+    _seed_exit(repo, cfg, shares=sold, proceeds=proceeds, cost=cost)
+    _resolve(client, MARKET, 0)
+
+    settlement.run_pass(repo, client, now=NOW)
+
+    trades = [t.model_dump() for t in repo.get_agent_trades(cfg.agent.name)]
+    _cash, got, _open = reconstruct_portfolio_state(trades, 100.0)
+    assert got == pytest.approx(realized)
 
 
 # ----------------------------------------------------------------- scheduling #
