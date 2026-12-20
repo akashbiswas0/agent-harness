@@ -135,8 +135,8 @@ def start(
     port = _port(base_url)
     if port:
         env["SERVICE_PORT"] = port
-    if allow_trades:
-        env["ALLOW_TRADES"] = "1"
+    # Always set, like ALLOW_MAINNET below, so the harness env or .env can't switch trades on.
+    env["ALLOW_TRADES"] = "1" if allow_trades else "0"
 
     # Network selection + matching credentials. We inject DELPHI_NETWORK / WALLET_PRIVATE_KEY
     # / DELPHI_API_ACCESS_KEY into the CHILD env. Node's --env-file does NOT override values

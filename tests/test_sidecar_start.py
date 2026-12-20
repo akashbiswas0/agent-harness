@@ -46,7 +46,7 @@ def capture(monkeypatch, tmp_path):
         "TESTNET_WALLET_PRIVATE_KEY", "MAINNET_WALLET_PRIVATE_KEY",
         "TESTNET_API_KEY", "MAINNET_API_KEY",
         "WALLET_PRIVATE_KEY", "DELPHI_API_ACCESS_KEY",
-        "ALLOW_MAINNET",
+        "ALLOW_MAINNET", "ALLOW_TRADES",
     ):
         monkeypatch.delenv(v, raising=False)
     cap["_db"] = str(tmp_path / "batch.db")
@@ -112,6 +112,36 @@ def test_env_file_cannot_switch_mainnet_on_behind_the_harness(capture, monkeypat
     assert f"--env-file={env_file}" in capture["argv"]
     probe = _REAL_POPEN(
         ["node", f"--env-file={env_file}", "-e", "process.stdout.write(process.env.ALLOW_MAINNET ?? 'unset')"],
+        env=capture["env"], stdout=subprocess.PIPE, text=True,
+    )
+    seen, _ = probe.communicate(timeout=30)
+    assert seen == "0"
+
+
+def test_read_only_start_switches_allow_trades_off(capture, monkeypatch):
+    monkeypatch.setenv("TESTNET_WALLET_PRIVATE_KEY", TESTNET_KEY)
+    monkeypatch.setenv("TESTNET_API_KEY", "tkey")
+    monkeypatch.setenv("ALLOW_TRADES", "1")
+    sidecar.start(capture["_db"], DOWN, allow_trades=False, network="testnet")
+    assert capture["env"]["ALLOW_TRADES"] == "0"
+
+
+def test_env_file_cannot_switch_trades_on_behind_the_harness(capture, monkeypatch, tmp_path):
+    """With trades off, .env's ALLOW_TRADES=1 must not reach the sidecar."""
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed, so --env-file cannot be run")
+    svc = tmp_path / "services" / "delphi-svc"
+    (svc / "src").mkdir(parents=True)
+    (svc / "src" / "server.ts").write_text("")
+    (svc / "node_modules").mkdir()
+    env_file = tmp_path / ".env"
+    env_file.write_text("ALLOW_TRADES=1\n")
+    monkeypatch.setattr(sidecar, "repo_root", lambda: tmp_path)
+    monkeypatch.setenv("TESTNET_WALLET_PRIVATE_KEY", TESTNET_KEY)
+    monkeypatch.setenv("TESTNET_API_KEY", "tkey")
+    sidecar.start(capture["_db"], DOWN, allow_trades=False, network="testnet")
+    probe = _REAL_POPEN(
+        ["node", f"--env-file={env_file}", "-e", "process.stdout.write(process.env.ALLOW_TRADES ?? 'unset')"],
         env=capture["env"], stdout=subprocess.PIPE, text=True,
     )
     seen, _ = probe.communicate(timeout=30)

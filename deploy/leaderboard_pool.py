@@ -96,10 +96,9 @@ def cmd_start(args: argparse.Namespace) -> int:
         akey = os.environ.get(_env_key(label, "_API_KEY"))
         if akey:
             child[f"{prefix}_API_KEY"] = akey
-        if args.allow_trades:
-            child["ALLOW_TRADES"] = "1"
-        if args.allow_mainnet:
-            child["ALLOW_MAINNET"] = "1"
+        # Always set both, so .env (loaded by --env-file) can't switch them on.
+        child["ALLOW_TRADES"] = "1" if args.allow_trades else "0"
+        child["ALLOW_MAINNET"] = "1" if args.allow_mainnet else "0"
         log = (LOG_DIR / f"{label}.log").open("a")
         proc = subprocess.Popen(
             ["npm", "run", "start:local"],
