@@ -734,12 +734,20 @@ def run(
                     )
                     spot = spot_price(market, decision.outcome_idx or 0) or 0.0
                     mark = held_shares * spot if spot > 0 else 0.0
-                    rr = risk.enforce_sell(
-                        decision,
-                        config,
-                        held_shares=held_shares,
-                        position_mark_usdc=mark,
-                        sells_done=sells_done,
+                    rr = (
+                        risk.enforce_sell(
+                            decision,
+                            config,
+                            held_shares=held_shares,
+                            position_mark_usdc=mark,
+                            sells_done=sells_done,
+                        )
+                        if _market_is_open(market)
+                        else risk.RiskResult(
+                            approved=False,
+                            reason="this market has closed; a position can't be sold until it resolves",
+                            code="market_not_open",
+                        )
                     )
                     if not rr.approved:
                         action_result = {
@@ -1390,16 +1398,21 @@ def _build_observation(
             risk_cfg.max_position_per_market_usdc - portfolio.market_invested(m.id),
         )
         priced = bool(m.spot_prices)
+        # A held market stays listed after it closes, but it can't be traded until it resolves.
+        market_open = _market_is_open(m)
         min_buy = risk.min_buy_usdc(config)
         buy_allowed = (
-            priced
+            market_open
+            and priced
             and buys_enabled
             and slot_available
             and available_usdc >= min_buy
             and position_room >= min_buy
         )
         buy_block_reason = None
-        if not priced:
+        if not market_open:
+            buy_block_reason = "market closed"
+        elif not priced:
             buy_block_reason = "no price"
         elif not buys_enabled:
             buy_block_reason = "max_buys reached for this evaluation"
@@ -1444,6 +1457,7 @@ def _build_observation(
                 "position": positions or None,
                 "buy_allowed": buy_allowed,
                 "buy_block_reason": buy_block_reason,
+                "market_open": market_open,
                 "position_room_usdc": round(position_room, 6),
                 "prices_as_of": observed_at.isoformat(timespec="seconds"),
                 "reference_price": references.get(market_id, {"status": "missing"}),
@@ -1511,7 +1525,8 @@ def _has_actionable_market(observation: dict[str, Any]) -> bool:
     """True when the model could act: a buyable market, or a priced held position it may sell."""
     sells_enabled = observation["trade_permissions"]["sells_enabled"]
     return any(
-        m["buy_allowed"] or (sells_enabled and m["position"] and m["spot_prices"])
+        m["buy_allowed"]
+        or (sells_enabled and m["position"] and m["spot_prices"] and m.get("market_open", True))
         for m in observation["markets"]
     )
 

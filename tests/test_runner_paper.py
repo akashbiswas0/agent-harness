@@ -433,6 +433,47 @@ def test_sell_still_allowed_after_max_buys():  # continuous: hold/sell after the
     assert sides == ["buy", "sell"]
 
 
+def test_a_closed_held_market_is_neither_buyable_nor_actionable():
+    cfg = _paper_config()
+    market = MockDelphiClient().get_market(MOCK_MARKET).model_copy(
+        update={"status": "awaiting_settlement"}
+    )
+    portfolio = VirtualPortfolio(100.0)
+    portfolio.apply_buy(market.id, 0, 10.0, 4.0)
+    obs = runner._build_observation(cfg, [market], portfolio, 96.0, None)
+    view = obs["markets"][0]
+    assert view["buy_allowed"] is False
+    assert view["buy_block_reason"] == "market closed"
+    assert not runner._has_actionable_market(obs)
+
+
+def test_a_sell_in_a_closed_market_is_refused_not_filled():
+    from harness.scaffolds.single_market_analyst import example_sell_decision
+
+    cfg = _paper_config()
+    cfg.scaffold.params["max_steps"] = 3
+    repo = Repository(make_engine(":memory:"))
+    client = MockDelphiClient()
+    llm = MockLLMClient(
+        responses=[
+            example_buy_decision(MOCK_MARKET, 0, 5.0),
+            example_sell_decision(MOCK_MARKET, 0, 50.0),
+            '{"action":"hold","reasoning":"wait"}',
+        ]
+    )
+    original_complete = llm.complete
+
+    def close_after_the_buy(*args, **kwargs):
+        if len(llm.calls) == 1:  # the buy has filled; trading closes before the sell
+            client._markets[MOCK_MARKET].status = "awaiting_settlement"
+        return original_complete(*args, **kwargs)
+
+    llm.complete = close_after_the_buy
+    result = runner.run(cfg, client=client, llm=llm, repo=repo, session_id="sess")
+    sells = [t for t in repo.get_trajectory(result.run_id)["trades"] if t["side"] == "sell"]
+    assert [t["status"] for t in sells] == ["rejected"]
+
+
 def test_full_exit_frees_open_market_slot_for_a_new_entry():
     from harness.scaffolds.single_market_analyst import example_sell_decision
 
