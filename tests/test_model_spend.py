@@ -275,6 +275,16 @@ def test_byok_cost_reads_the_upstream_charge():
     assert usage_cost({"total_tokens": 9}) is None
 
 
+def test_a_parse_retry_counts_both_calls_byok_charge():
+    cfg = _paper_config()
+    cfg.scaffold.params["max_steps"] = 1
+    repo = Repository(make_engine(":memory:"))
+    llm = MockLLMClient(responses=["not json", HOLD], usage=BYOK_USAGE)
+    result = runner.run(cfg, client=MockDelphiClient(), llm=llm, repo=repo)
+    assert len(llm.calls) == 2
+    assert compute_run_metrics(repo, result.run_id).model_spend_usd == pytest.approx(2 * 0.436044)
+
+
 def test_spend_cap_stops_a_byok_run():
     cfg = _paper_config()
     cfg.scaffold.params["max_steps"] = 10

@@ -154,11 +154,14 @@ def _outcome_label(market: Market, outcome_idx: Optional[int]) -> Optional[str]:
 
 
 def _merge_usage(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
-    """Sum numeric token-usage fields across LLM calls; keep other keys as-is."""
+    """Sum numeric token-usage fields across LLM calls, including nested blocks such as
+    cost_details (a BYOK call's charge) and the token details; keep other keys as-is."""
     out = dict(a)
     for k, v in (b or {}).items():
         if isinstance(v, (int, float)) and isinstance(out.get(k), (int, float)):
             out[k] = out[k] + v
+        elif isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = _merge_usage(out[k], v)
         else:
             out.setdefault(k, v)
     return out
